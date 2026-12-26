@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  KETUA
+  SEKRETARIS
+  BENDAHARA
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Gender {
+  L
+  P
+}
+
+enum PostType {
+  PENGUMUMAN
+  INFORMASI
+  KEGIATAN
+}
+
+enum TxType {
+  MASUK
+  KELUAR
+}
+
+enum RequestStatus {
+  BARU
+  DIPROSES
+  SELESAI
+  DITOLAK
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  username     String    @unique
+  passwordHash String
+  role         Role
+  active       Boolean   @default(true)
+  mustChange   Boolean   @default(false) // password dibuatkan Ketua, perlu diganti
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id // sha256 dari token di cookie
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model LoginAttempt {
+  id        Int      @id @default(autoincrement())
+  username  String
+  ip        String
+  createdAt DateTime @default(now())
+
+  @@index([username, createdAt])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Official {
+  id       Int     @id @default(autoincrement())
+  name     String
+  position String
+  order    Int     @default(0)
+  photoId  String?
+}
+
+model Household {
+  id        Int        @id @default(autoincrement())
+  noKK      String     @unique
+  address   String
+  residents Resident[]
+  dues      Due[]
+}
+
+model Resident {
+  id          Int       @id @default(autoincrement())
+  nik         String    @unique
+  name        String
+  gender      Gender
+  birthDate   DateTime
+  relation    String
+  job         String?
+  domiciled   Boolean   @default(true)
+  householdId Int
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@index([name])
+}
+
+model Transaction {
+  id          Int      @id @default(autoincrement())
+  date        DateTime
+  description String
+  type        TxType
+  amount      Int
+  status      Status   @default(PENDING)
+  createdBy   String
+  createdAt   DateTime @default(now())
+  dues        Due[]
+
+  @@index([status, date])
+}
+
+/// Iuran satu KK untuk satu bulan. Masuk kas setelah disetor (transactionId terisi).
+model Due {
+  id            Int          @id @default(autoincrement())
+  month         String // "2026-12"
+  amount        Int
+  paidAt        DateTime     @default(now())
+  recordedBy    String
+  householdId   Int
+  household     Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transactionId Int?
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@unique([householdId, month])
+  @@index([month])
+}
+
+/// Isi surat disimpan apa adanya, jadi tidak berubah walau data warga diubah.
+model Letter {
+  id        Int             @id @default(autoincrement())
+  year      Int
+  seq       Int
+  number    String
+  title     String
+  name      String
+  data      Json
+  requestId Int?
+  request   ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  createdBy String
+  createdAt DateTime        @default(now())
+
+  @@unique([year, seq])
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  type      PostType
+  content   String
+  date      DateTime
+  status    Status   @default(PENDING)
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@index([status, date])
+}
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  startsAt    DateTime
+  location    String
+  imageId     String?
+  status      Status   @default(PENDING)
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  @@index([status, startsAt])
+}
+
+model FileAsset {
+  id        String   @id @default(uuid())
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  isPublic  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Photo {
+  id        Int      @id @default(autoincrement())
+  title     String
+  fileId    String
+  isHero    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Document {
+  id        Int      @id @default(autoincrement())
+  title     String
+  fileId    String
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ServiceRequest {
+  id        Int           @id @default(autoincrement())
+  code      String        @unique
+  name      String
+  phone     String
+  address   String
+  type      String
+  purpose   String
+  status    RequestStatus @default(BARU)
+  note      String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  letters   Letter[]
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userName  String
+  action    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

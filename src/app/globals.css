@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Roboto Variable", system-ui, sans-serif;
+  --font-script: "Kaushan Script", cursive;
+  --color-navy: #04205c;
+  --color-navy-deep: #021a4a;
+  --color-brand: #0b57e0;
+  --color-sun: #fdb813;
+  --color-ink: #0a1a3f;
+  --color-soft: #4a5878;
+  --color-line: #dbe5f5;
+}
+
+@layer base {
+  body { background: #eaf3ff; color: var(--color-ink); font-family: var(--font-sans); }
+  button, summary, [type="submit"] { cursor: pointer; }
+  :focus-visible { outline: 3px solid #7db0ff; outline-offset: 2px; }
+  summary::-webkit-details-marker { display: none; }
+  summary { list-style: none; }
+}
+
+@layer components {
+  .card { @apply rounded-xl border border-line bg-white shadow-sm; }
+  .input { @apply w-full rounded-lg border border-[#b9c8e2] bg-white px-3 py-2 text-base text-ink sm:text-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0847bb] disabled:opacity-60; }
+  .btn-light { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink transition hover:bg-[#eef5ff]; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-red-700 hover:bg-red-50; }
+  .link { @apply font-medium text-brand hover:underline; }
+  .table { @apply w-full border-collapse text-left text-sm; }
+  .table th { @apply border-b border-line bg-[#eaf1fd] px-3 py-2.5 font-semibold whitespace-nowrap; }
+  .table td { @apply border-b border-line px-3 py-2.5 align-top; }
+}
+
+@media print {
+  body { background: white; }
+  .card { border: 0; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
