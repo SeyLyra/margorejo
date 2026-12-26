@@ -21,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     db.serviceRequest.count({ where: { status: "BARU" } }),
   ]);
   return (
-    <div className="mx-auto flex min-h-screen max-w-7xl flex-col bg-[#f4f8ff] shadow-xl print:shadow-none">
+    <div className="flex min-h-screen flex-col bg-[#f4f8ff]">
       <header className="flex items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm sm:px-8 print:hidden">
         <Link href="/" className="flex items-center gap-3 sm:gap-5">
           <img src={logoUrl(s)} alt="Logo" className="h-14 w-auto sm:h-18" />

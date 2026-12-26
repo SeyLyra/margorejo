@@ -14,8 +14,8 @@ export default async function PublicLayout({ children }: { children: React.React
   ].filter((x) => x.href);
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col bg-[#f8fbff] shadow-xl">
-      <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-white to-[#eaf3ff] px-4 py-3 sm:px-8">
+    <div className="flex min-h-screen flex-col bg-[#f8fbff]">
+      <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-white to-[#eaf3ff] px-4 py-3 sm:px-8 xl:px-12">
         <Link href="/" className="flex items-center gap-3 sm:gap-5">
           <img src={logoUrl(s)} alt="Logo" className="h-14 w-auto sm:h-20" />
           <span>
@@ -32,7 +32,7 @@ export default async function PublicLayout({ children }: { children: React.React
           <path d="M0 100 C120 90 200 10 400 0 L400 14 C230 26 150 95 60 100Z" fill="#fdb813" />
           <path d="M60 100 C150 95 230 26 400 14 V100Z" fill="#0a3a96" />
         </svg>
-        <div className="relative flex flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-8">
+        <div className="relative flex flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-8 xl:px-12">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-center gap-3">
               <HouseIcon size={30} weight="fill" className="shrink-0" />

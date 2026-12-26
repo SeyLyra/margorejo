@@ -19,22 +19,22 @@ export default async function Home() {
   ]);
   return (
     <>
-      <section className="relative h-72 overflow-hidden bg-navy sm:h-[26rem]">
+      <section className="relative h-72 overflow-hidden bg-navy sm:h-[26rem] xl:h-[32rem] 2xl:h-[38rem]">
         <HeroSlides photos={hero.map((p) => ({ id: p.id, title: p.title, src: `/api/files/${p.fileId}` }))} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/45 via-35% to-transparent to-65%" />
         <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute bottom-0 h-1/3 w-full">
           <path d="M0 145 C120 190 250 200 420 200 L0 200Z M420 200 C640 195 720 20 1000 0 V200Z" fill="#fdb813" />
           <path d="M0 160 C120 197 250 200 400 200 L0 200Z M480 200 C690 190 760 45 1000 22 V200Z" fill="#fff" />
         </svg>
-        <div className="pointer-events-none absolute bottom-12 left-5 max-w-[80%] text-white drop-shadow-lg sm:bottom-14 sm:left-8">
+        <div className="pointer-events-none absolute bottom-12 left-5 max-w-[80%] text-white drop-shadow-lg sm:bottom-14 sm:left-8 xl:left-12 xl:bottom-20">
           <p className="text-xl font-bold sm:text-3xl">{s.heroTitle}</p>
-          <h1 className="text-2xl leading-tight font-extrabold text-[#ffd91a] sm:text-4xl">{s.siteName}</h1>
+          <h1 className="text-2xl leading-tight font-extrabold text-[#ffd91a] sm:text-4xl xl:text-5xl">{s.siteName}</h1>
           <p className="mt-1 text-sm font-medium italic sm:text-lg">{s.heroText}</p>
         </div>
-        <p className="absolute right-6 bottom-4 hidden -rotate-6 border-b-3 border-red-600 text-center font-script text-2xl leading-tight whitespace-pre-line text-[#14399a] lg:block">{s.heroSlogan}</p>
+        <p className="absolute right-6 bottom-4 xl:right-12 xl:bottom-6 hidden -rotate-6 border-b-3 border-red-600 text-center font-script text-2xl leading-tight whitespace-pre-line text-[#14399a] lg:block">{s.heroSlogan}</p>
       </section>
 
-      <div className="grid gap-4 p-4">
+      <div className="grid gap-4 p-4 sm:px-8 xl:gap-6 xl:px-12 xl:py-6">
         <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat tone="blue" icon={<UsersThreeIcon size={44} weight="fill" />} value={String(pop.households)} label="Jumlah KK" />
           <Stat tone="green" icon={<UsersThreeIcon size={44} weight="fill" />} value={String(pop.total)} label="Jumlah Warga" />
