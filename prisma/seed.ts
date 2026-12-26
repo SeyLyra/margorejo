@@ -5,11 +5,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { pgConfig } from "../src/lib/pg";
+import { directUrl, pgConfig } from "../src/lib/pg";
 import { hashPassword } from "../src/lib/password";
 
 const db = new PrismaClient({
-  adapter: new PrismaPg(pgConfig(process.env.DIRECT_URL || process.env.DATABASE_URL)),
+  adapter: new PrismaPg(pgConfig(directUrl())),
 });
 const wib = (date: string, time = "00:00") => new Date(`${date}T${time}:00+07:00`);
 
@@ -63,6 +63,8 @@ async function main() {
   if (await db.user.count()) return console.log("Database sudah berisi akun, data contoh dilewati.");
 
   const username = (process.env.ADMIN_USERNAME || "ketua").toLowerCase();
+  // Di Vercel, password acak akan tercatat di log build, jadi wajib diisi sendiri.
+  if (process.env.VERCEL && !process.env.ADMIN_PASSWORD) throw new Error("Isi ADMIN_PASSWORD di Vercel (Settings > Environment Variables), lalu deploy lagi.");
   const password = process.env.ADMIN_PASSWORD || randomBytes(6).toString("base64url");
   if (password.length < 8) throw new Error("ADMIN_PASSWORD minimal 8 karakter.");
 
@@ -116,7 +118,7 @@ async function main() {
 
   // Akun dibuat terakhir: kalau proses terputus, seed tidak dianggap selesai.
   await db.user.create({ data: { name: "Moh. Saifudin", username, role: "KETUA", passwordHash: await hashPassword(password) } });
-  console.log(`\nSelesai! Login admin di /login\n  Username: ${username}\n  Password: ${password}\nCatat password ini, lalu ganti di menu Pengaturan.\n`);
+  console.log(`\nSelesai! Login admin di /login\n  Username: ${username}\n  Password: ${process.env.ADMIN_PASSWORD ? "(sesuai ADMIN_PASSWORD)" : password}\nCatat password ini, lalu ganti di menu Pengaturan.\n`);
 }
 
 main().finally(() => db.$disconnect());

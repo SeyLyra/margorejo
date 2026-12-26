@@ -38,3 +38,9 @@ export function pgConfig(raw: string | undefined) {
     ...(supabase && { ssl: { ca: SUPABASE_CA, rejectUnauthorized: true } }),
   };
 }
+
+/** Alamat untuk migrasi: session pooler (5432), karena transaction pooler (6543) tidak mendukungnya. */
+export function directUrl() {
+  const raw = process.env.DIRECT_URL || process.env.DATABASE_URL || "";
+  return raw.replace(/(\.pooler\.supabase\.com):6543\b/, "$1:5432").replace(/([?&])pgbouncer=true&?/, "$1").replace(/[?&]$/, "");
+}

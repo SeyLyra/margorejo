@@ -2,56 +2,37 @@
 
 Website warga dan dashboard pengurus RT. Dibuat dengan Next.js, Prisma, PostgreSQL (Supabase), dan Tailwind CSS.
 
-## 1. Buat database di Supabase
+## 1. Database di Supabase
 
-1. Buat project baru di https://supabase.com. Pilih region **Singapore** dan simpan password database-nya (pakai huruf dan angka saja supaya mudah).
-2. Klik tombol **Connect** di bagian atas. Kita perlu dua alamat:
-   - **Transaction pooler** (port 6543) untuk `DATABASE_URL`
-   - **Session pooler** (port 5432) untuk `DIRECT_URL`
+1. Buat project di https://supabase.com dan simpan password database-nya (pakai huruf dan angka saja supaya mudah).
+2. Klik tombol **Connect** di bagian atas, lalu salin alamat **Transaction pooler** (port 6543). Ganti `[YOUR-PASSWORD]` dengan password database.
 
-## 2. Isi database dari komputer
+Website ini memakai project di region Irlandia (`eu-west-1`), jadi `vercel.json` memakai region `dub1` supaya dekat dengan database. Kalau database pindah region, ganti juga isi `vercel.json` (Singapore: `sin1`).
 
-Perlu [Node.js](https://nodejs.org) versi 22 atau lebih baru.
+## 2. Online-kan di Vercel
 
-Salin file `.env.example`, beri nama `.env`, lalu isi `DATABASE_URL` dan `DIRECT_URL`. Ganti `[YOUR-PASSWORD]` dengan password database.
+Hubungkan repository GitHub ini ke Vercel, lalu isi di **Settings > Environment Variables** (pilih Production):
+
+| Nama | Isi |
+| --- | --- |
+| `DATABASE_URL` | Alamat Transaction pooler dari langkah 1 |
+| `ADMIN_PASSWORD` | Password untuk login pertama, minimal 8 karakter |
+
+Setiap deploy production membuat atau memperbarui tabel secara otomatis. Data contoh dan akun `ketua` hanya dibuat kalau database masih kosong. Setelah login pertama, ganti password di menu Pengaturan dan hapus `ADMIN_PASSWORD` dari Vercel.
+
+## 3. Menjalankan di komputer (tidak wajib)
+
+Perlu [Node.js](https://nodejs.org) versi 22 atau lebih baru. Salin `.env.example`, beri nama `.env`, lalu isi `DATABASE_URL`.
 
 ```bash
 npm install
 ```
 
 ```bash
-npm run setup
-```
-
-Perintah ini membuat tabel, mengisi data contoh, dan **menampilkan username dan password admin**. Catat password-nya.
-
-```bash
 npm run dev
 ```
 
-Buka http://localhost:3000. Halaman pengurus ada di http://localhost:3000/login.
-
-## 3. Online-kan di Vercel
-
-Hubungkan folder ini ke Vercel (tekan Enter untuk jawaban bawaan):
-
-```bash
-npx vercel link
-```
-
-Masukkan alamat database, yaitu isi `DATABASE_URL` (port 6543). `DIRECT_URL` tidak perlu dimasukkan ke Vercel.
-
-```bash
-npx vercel env add DATABASE_URL production
-```
-
-Online-kan:
-
-```bash
-npx vercel --prod
-```
-
-Alamat website akan muncul di layar.
+Buka http://localhost:3000. Halaman pengurus ada di http://localhost:3000/login. Kalau database-nya masih kosong, jalankan `npm run setup` dulu.
 
 ## Hak akses
 
@@ -73,7 +54,7 @@ Informasi, kegiatan, dan transaksi dari Sekretaris atau Bendahara baru tampil at
 
 ## Pemberitahuan permohonan baru
 
-Isi tujuan (email atau WhatsApp) di Pengaturan, lalu pasang kuncinya di Vercel dengan `npx vercel env add NAMA production` dan jalankan lagi `npx vercel --prod`.
+Isi tujuan (email atau WhatsApp) di Pengaturan, lalu pasang kuncinya di Vercel (Settings > Environment Variables) dan deploy lagi.
 
 | Nama | Isi |
 | --- | --- |
