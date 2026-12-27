@@ -22,12 +22,12 @@ export function FileInput({ name, kind, max, direct, required }: { name: string;
     if (!file) return show("");
     if (file.size > max) return show(`File terlalu besar. Maksimal ${max / 1024 / 1024} MB.`, true, "File terlalu besar.");
     if (!direct) return show("");
-    show("Mengunggah… 0%", false, "Tunggu, file masih diunggah.");
+    show("Mengunggah…", false, "Tunggu, file masih diunggah.");
     const path = `berkas/${crypto.randomUUID()}`;
     try {
+      // Tanpa onUploadProgress: persen butuh HTTP/2 dan gagal di sebagian jaringan.
       await upload(path, file, {
         access: "private", handleUploadUrl: "/api/unggah", clientPayload: kind,
-        onUploadProgress: (p) => { if (turn === latest.current) setInfo({ text: `Mengunggah… ${Math.round(p.percentage)}%` }); },
       });
       if (turn !== latest.current) return;
       setValue(JSON.stringify({ path, name: file.name }));
