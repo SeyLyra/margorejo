@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
   const known = Object.values(POSITIONS).flat() as string[];
   return (
     <>
-      <AdminHead title="Susunan Kepengurusan" intro="Pengurus aktif tampil di halaman Susunan Pengurus (hanya nama, jabatan, dan foto)." ok={one(q.ok)}><Link className="btn" href="/admin/kepengurusan?baru=1">+ Tambah Pengurus</Link></AdminHead>
+      <AdminHead title="Susunan Kepengurusan" intro="Data internal, hanya untuk Admin IT. Nama Ketua RT yang aktif dipakai di surat." ok={one(q.ok)}><Link className="btn" href="/admin/kepengurusan?baru=1">+ Tambah Pengurus</Link></AdminHead>
       {(o || one(q.baru) === "1") && (
         <Panel title={o ? "Ubah Pengurus" : "Pengurus Baru"} close="/admin/kepengurusan">
           <ActionForm key={o?.id ?? 0} action={saveOfficial} submit="Simpan" className={FORM_GRID}>
@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
             <Field label="Akhir masa jabatan (boleh kosong)"><input type="date" name="termEnd" className="input" defaultValue={o?.termEnd ? toDateInput(o.termEnd) : ""} /></Field>
             <Field label="Urutan tampil" hint="Kosongkan untuk mengikuti urutan jabatan"><input type="number" min={0} max={999} name="order" className="input" defaultValue={o?.order} /></Field>
             <FileField label="Foto (boleh kosong)" name="photo" kind="image" />
-            <Field label="Tugas (boleh kosong)" hint="Hanya terlihat di dashboard" wide><textarea name="duties" rows={3} className="input" defaultValue={o?.duties ?? ""} maxLength={2000} /></Field>
+            <Field label="Tugas (boleh kosong)" wide><textarea name="duties" rows={3} className="input" defaultValue={o?.duties ?? ""} maxLength={2000} /></Field>
           </ActionForm>
         </Panel>
       )}

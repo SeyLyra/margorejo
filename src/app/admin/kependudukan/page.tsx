@@ -89,7 +89,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
         {total === 0 && <Empty>Data tidak ditemukan.</Empty>}
         <Pager page={page} pages={Math.ceil(total / SIZE)} href={(p) => `/admin/kependudukan?${new URLSearchParams({ tab, q: search, hal: String(p) })}`} />
       </div>
-      {!isKK && <p className="mt-3 text-xs text-soft">RT: T = tinggal di RT ini. MRT: merantau. Pend: pendidikan. SMR: sumur. KM: kamar mandi. JB: jamban.</p>}
+      {!isKK && <p className="mt-3 text-xs text-soft">RT: rukun tetangga (T = tinggal di RT ini). MRT: merantau. Pend: pendidikan. SMR: sumur. KM: kamar mandi. JB: jamban.</p>}
     </>
   );
 }

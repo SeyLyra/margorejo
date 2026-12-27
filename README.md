@@ -55,6 +55,7 @@ Permohonan lama tanpa NIK dibuatkan suratnya lewat tombol "Buat Surat". Kop sura
 - **Saldo awal:** Keuangan dan Kas. Hanya bisa diisi satu kali. Hapus dulu transaksi contoh.
 - **Iuran warga:** Keuangan > Iuran Warga. Tandai KK yang sudah bayar, lalu klik "Setor ke Kas" untuk memasukkan totalnya ke kas sebagai satu transaksi.
 - **Dokumentasi dan Arsip:** hanya Foto Kegiatan berstatus Terbit yang bisa dibuat Publik. File lain selalu internal. Foto banner Beranda juga diatur di sini, paling banyak 12.
+- **Susunan Kepengurusan:** data internal, tidak tampil untuk warga. Nama Ketua RT yang aktif dipakai sebagai penanda tangan surat.
 - **Lupa password:** Admin IT lain bisa klik "Reset Password" di Pengaturan. Kalau tidak ada yang bisa masuk: `npm run reset-password -- NIK_ANDA`.
 
 ## Pemberitahuan permohonan baru

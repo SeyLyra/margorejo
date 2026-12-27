@@ -269,7 +269,7 @@ export async function saveOfficial(_: FormState, fd: FormData) {
       duties: text(fd, "duties", "Tugas", { max: 2000, optional: true }) || null,
     };
     if (data.termStart && data.termEnd && data.termEnd < data.termStart) throw new UserError("Akhir masa jabatan tidak boleh sebelum tanggal mulai.");
-    const photoId = (await saveUpload(fd, "photo", { kind: "image" }))?.id;
+    const photoId = (await saveUpload(fd, "photo", { kind: "image", isPublic: false }))?.id;
     if (old) {
       await db.official.update({ where: { id: old.id }, data: { ...data, ...(photoId && { photoId }) } });
       if (photoId) await removeFile(old.photoId);

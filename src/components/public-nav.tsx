@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CaretDownIcon, HouseIcon, ListIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { HouseIcon, ListIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 
-const PROFILE = [["/profil", "Tentang RT"], ["/susunan", "Susunan Pengurus"]];
-const LINKS = [["/data-warga", "Data Warga"], ["/informasi", "Informasi & Kegiatan"], ["/galeri", "Galeri"], ["/pelayanan", "Pelayanan"], ["/kontak", "Kontak"]];
+const LINKS = [["/profil", "Profil RT"], ["/data-warga", "Data Warga"], ["/informasi", "Informasi & Kegiatan"], ["/galeri", "Galeri"], ["/pelayanan", "Pelayanan"], ["/kontak", "Kontak"]];
 
 export function PublicNav() {
   const path = usePathname();
@@ -22,14 +21,6 @@ export function PublicNav() {
       </div>
       <div className={`${open ? "block" : "hidden"} pb-2 lg:flex lg:justify-between lg:px-3 lg:pb-0`}>
         <Link href="/" onClick={close} className={item(path === "/")}><HouseIcon size={20} weight="fill" /> Beranda</Link>
-        <div className="group relative">
-          <Link href="/profil" onClick={close} className={item(PROFILE.some(([h]) => h === path))}>Profil RT <CaretDownIcon size={12} weight="bold" className="hidden lg:block" /></Link>
-          <div className="lg:invisible lg:absolute lg:top-full lg:left-0 lg:w-48 lg:rounded-b-lg lg:bg-white lg:py-1 lg:text-ink lg:shadow-lg lg:group-focus-within:visible lg:group-hover:visible">
-            {PROFILE.map(([href, label]) => (
-              <Link key={href} href={href} onClick={close} className="block px-8 py-2 text-sm hover:bg-white/10 lg:px-4 lg:hover:bg-[#eaf1fd]">{label}</Link>
-            ))}
-          </div>
-        </div>
         {LINKS.map(([href, label]) => (
           <Link key={href} href={href} onClick={close} className={item(path.startsWith(href) || (href === "/informasi" && path.startsWith("/kegiatan")))}>{label}</Link>
         ))}
