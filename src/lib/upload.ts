@@ -35,7 +35,6 @@ function check(head: Buffer, name: string, size: number, kind: UploadKind) {
   return mime;
 }
 
-/** Mengambil beberapa byte pertama tanpa mengunduh seluruh file. */
 async function firstBytes(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader();
   let head = Buffer.alloc(0);
@@ -44,7 +43,6 @@ async function firstBytes(stream: ReadableStream<Uint8Array>) {
     if (done) break;
     head = Buffer.concat([head, value]);
   }
-  await reader.cancel();
   return head;
 }
 
@@ -54,7 +52,10 @@ async function saveFromBlob(raw: string, opt: { kind: UploadKind; isPublic?: boo
   const path = String(ref?.path ?? ""), name = String(ref?.name ?? "file").slice(0, 150);
   const invalid = new UserError("File gagal diunggah. Pilih filenya lagi.");
   if (!hasBlob() || !BLOB_PATH.test(path) || (await db.fileAsset.count({ where: { blobPath: path } }))) throw invalid;
-  const res = await get(path, { access: "private", useCache: false });
+  // Cukup beberapa byte pertama, lalu unduhan diputus. Jangan pakai reader.cancel():
+  // Next.js menggandakan isi fetch, jadi cancel() akan menunggu selamanya.
+  const download = new AbortController();
+  const res = await get(path, { access: "private", useCache: false, abortSignal: download.signal });
   if (res?.statusCode !== 200) throw invalid;
   try {
     const mime = check(await firstBytes(res.stream), name, res.blob.size, opt.kind);
@@ -62,6 +63,8 @@ async function saveFromBlob(raw: string, opt: { kind: UploadKind; isPublic?: boo
   } catch (e) {
     await del(path);
     throw e;
+  } finally {
+    download.abort();
   }
 }
 
