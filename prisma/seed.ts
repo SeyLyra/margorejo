@@ -76,13 +76,13 @@ async function main() {
     ["gapura1", "Gapura Margorejo 1", true], ["gapura2", "Gapura Margorejo 2", true],
     ["gapura3", "Gapura Margorejo 3", true], ["balai", "Balai RT 004", true],
     ["kerjabakti", "Kerja Bakti Warga", false], ["masjid", "Masjid RT", false],
-  ] as const) await db.photo.create({ data: { title, isHero, fileId: await image(file) } });
+  ] as const) await db.document.create({ data: { title, isHero, category: "Foto Kegiatan", isPublic: true, status: "PUBLISHED", fileId: await image(file) } });
 
   await db.official.createMany({
     data: [
       { name: "Moh. Saifudin", position: "Ketua RT", order: 1 },
-      { name: "(Isi nama)", position: "Sekretaris", order: 2 },
-      { name: "(Isi nama)", position: "Bendahara", order: 3 },
+      { name: "(Isi nama)", position: "Sekretaris 1", order: 2 },
+      { name: "(Isi nama)", position: "Bendahara 1", order: 3 },
     ],
   });
 
@@ -91,13 +91,14 @@ async function main() {
   const idByKK = new Map(households.map((h) => [h.noKK, h.id]));
   await db.resident.createMany({ data: people.flatMap((h) => h.members.map((m) => ({ ...m, householdId: idByKK.get(h.noKK)! }))) });
 
-  const by = { createdBy: "Moh. Saifudin", status: "APPROVED" as const };
+  const by = { createdBy: "Admin IT", status: "PUBLISHED" as const };
+  const approved = { createdBy: "Admin IT", status: "APPROVED" as const };
   await db.transaction.createMany({
     data: [
-      { date: wib("2026-12-01"), description: "Saldo Awal", type: "MASUK", amount: 4665000, ...by },
-      { date: wib("2026-12-15"), description: "Administrasi", type: "KELUAR", amount: 200000, ...by },
-      { date: wib("2026-12-20"), description: "Kegiatan RT", type: "KELUAR", amount: 450000, ...by },
-      { date: wib("2026-12-25"), description: "Iuran Warga", type: "MASUK", amount: 1500000, ...by },
+      { date: wib("2026-12-01"), description: "Saldo Awal", type: "MASUK", amount: 4665000, ...approved },
+      { date: wib("2026-12-15"), description: "Administrasi", type: "KELUAR", amount: 200000, category: "Administrasi", ...approved },
+      { date: wib("2026-12-20"), description: "Kegiatan RT", type: "KELUAR", amount: 450000, category: "Kegiatan RT", ...approved },
+      { date: wib("2026-12-25"), description: "Iuran Warga", type: "MASUK", amount: 1500000, category: "Iuran warga", ...approved },
     ],
   });
   await db.post.createMany({
@@ -117,7 +118,7 @@ async function main() {
   }
 
   // Akun dibuat terakhir: kalau proses terputus, seed tidak dianggap selesai.
-  await db.user.create({ data: { name: "Moh. Saifudin", username, role: "KETUA", passwordHash: await hashPassword(password) } });
+  await db.user.create({ data: { name: "Admin IT", username, role: "ADMIN_IT", passwordHash: await hashPassword(password) } });
   console.log(`\nSelesai! Login admin di /login\n  Username: ${username}\n  Password: ${process.env.ADMIN_PASSWORD ? "(sesuai ADMIN_PASSWORD)" : password}\nCatat password ini, lalu ganti di menu Pengaturan.\n`);
 }
 

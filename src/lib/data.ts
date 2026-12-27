@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "./db";
-import { DEFAULT_SETTINGS, type Settings } from "./constants";
+import { DEFAULT_SETTINGS, EDUCATIONS, PHOTO_CATEGORY, type Settings } from "./constants";
 import { ageOf, startOfToday } from "./format";
 
 export const getSettings = cache(async (): Promise<Settings> => {
@@ -12,43 +12,67 @@ export const getSettings = cache(async (): Promise<Settings> => {
 export const logoUrl = (s: Settings) => (s.logoId ? `/api/files/${s.logoId}` : "/logo.png");
 
 const AGE_GROUPS = [
-  { label: "Balita (0–4)", max: 4 },
-  { label: "Anak (5–12)", max: 12 },
-  { label: "Remaja (13–17)", max: 17 },
-  { label: "Dewasa (18–59)", max: 59 },
-  { label: "Lansia (60+)", max: Infinity },
+  { label: "0–5 tahun", max: 5 },
+  { label: "6–12 tahun", max: 12 },
+  { label: "13–17 tahun", max: 17 },
+  { label: "18–25 tahun", max: 25 },
+  { label: "26–40 tahun", max: 40 },
+  { label: "41–59 tahun", max: 59 },
+  { label: "60 tahun ke atas", max: Infinity },
 ];
+
+/** Kelompok warga: domisili, merantau, pendatang. Urutan ini dipakai di semua tabel rekap. */
+export const GROUPS = ["Domisili di Margorejo", "Merantau", "Warga Luar / Pendatang"];
+const groupOf = (r: { newcomer: boolean; domiciled: boolean }) => (r.newcomer ? 2 : r.domiciled ? 0 : 1);
+export type GroupRow = { label: string; counts: number[] };
 
 /** Hanya angka gabungan, aman untuk halaman publik. */
 export async function getPopulation() {
   const [households, residents] = await Promise.all([
     db.household.count(),
-    db.resident.findMany({ select: { gender: true, birthDate: true, domiciled: true } }),
+    db.resident.findMany({ where: { archivedAt: null }, select: { gender: true, birthDate: true, domiciled: true, newcomer: true, education: true } }),
   ]);
-  const ages = AGE_GROUPS.map((g) => ({ label: g.label, value: 0 }));
+  const row = (label: string): GroupRow => ({ label, counts: [0, 0, 0] });
+  const ages = AGE_GROUPS.map((g) => row(g.label));
+  const schools = new Map<string, GroupRow>();
+  const groups = [0, 0, 0];
   let male = 0;
-  let domiciled = 0;
   for (const r of residents) {
+    const g = groupOf(r);
+    groups[g]++;
     if (r.gender === "L") male++;
-    if (r.domiciled) domiciled++;
     const age = ageOf(r.birthDate);
-    ages[AGE_GROUPS.findIndex((g) => age <= g.max)].value++;
+    ages[AGE_GROUPS.findIndex((a) => age <= a.max)].counts[g]++;
+    const school = r.education ?? "Belum diisi";
+    if (!schools.has(school)) schools.set(school, row(school));
+    schools.get(school)!.counts[g]++;
   }
+  const rank = (l: string) => (l === "Belum diisi" ? 999 : (EDUCATIONS.indexOf(l) + 100) % 100);
   const total = residents.length;
   return {
     households,
     total,
     male,
     female: total - male,
-    domiciledPct: total ? Math.floor((domiciled / total) * 100) : 0,
+    domiciledPct: total ? Math.floor((residents.filter((r) => r.domiciled).length / total) * 100) : 0,
+    groups,
     ages,
+    educations: [...schools.values()].sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label, "id")),
   };
 }
 
 export async function getBalance() {
-  const rows = await db.transaction.groupBy({ by: ["type"], where: { status: "APPROVED" }, _sum: { amount: true } });
+  const [rows, opening, pending] = await Promise.all([
+    db.transaction.groupBy({ by: ["type"], where: { status: "APPROVED" }, _sum: { amount: true } }),
+    db.openingBalance.findUnique({ where: { id: 1 } }),
+    db.transaction.count({ where: { status: "PENDING" } }),
+  ]);
   const sum = (t: string) => rows.find((r) => r.type === t)?._sum.amount ?? 0;
-  return { income: sum("MASUK"), expense: sum("KELUAR"), balance: sum("MASUK") - sum("KELUAR") };
+  const income = sum("MASUK"), expense = sum("KELUAR");
+  return { opening, income, expense, pending, balance: (opening?.amount ?? 0) + income - expense };
 }
 
-export const upcomingWhere = () => ({ status: "APPROVED" as const, startsAt: { gte: startOfToday() } });
+export const upcomingWhere = () => ({ status: "PUBLISHED" as const, OR: [{ startsAt: { gte: startOfToday() } }, { endsAt: { gte: new Date() } }] });
+
+/** Foto kegiatan yang boleh dilihat umum. */
+export const publicPhotos = { category: PHOTO_CATEGORY, isPublic: true, status: "PUBLISHED" as const };

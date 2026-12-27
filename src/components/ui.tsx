@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
-import { POST_LABEL, REQUEST_LABEL, STATUS_LABEL } from "@/lib/constants";
+import { POST_LABEL, PUBLISH_LABEL, REQUEST_LABEL, STATUS_LABEL } from "@/lib/constants";
 import { fmtDD, fmtMon, fmtYear } from "@/lib/format";
 
 export function Field({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: React.ReactNode }) {
@@ -18,13 +18,15 @@ const TONE = {
   green: "bg-[#d5f3da] text-[#0c5f20]",
   orange: "bg-[#ffe7c4] text-[#8a4300]",
   red: "bg-[#ffe0e0] text-[#a01212]",
+  gray: "bg-[#e7ebf2] text-[#3d4a63]",
 };
 const tones: Record<string, keyof typeof TONE> = {
   PENGUMUMAN: "blue", INFORMASI: "green", KEGIATAN: "orange",
   PENDING: "orange", APPROVED: "green", REJECTED: "red",
-  BARU: "blue", DIPROSES: "orange", SELESAI: "green", DITOLAK: "red",
+  DRAFT: "orange", PUBLISHED: "green", CANCELLED: "red", ARCHIVED: "gray",
+  BARU: "blue", PERLU_PERBAIKAN: "orange", DIPROSES: "orange", SELESAI: "green", DITOLAK: "red",
 };
-const labels: Record<string, string> = { ...POST_LABEL, ...STATUS_LABEL, ...REQUEST_LABEL };
+const labels: Record<string, string> = { ...POST_LABEL, ...STATUS_LABEL, ...PUBLISH_LABEL, ...REQUEST_LABEL };
 export const Badge = ({ value }: { value: string }) => (
   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[tones[value]]}`}>{labels[value]}</span>
 );

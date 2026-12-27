@@ -1,13 +1,17 @@
-import { RELATIONS } from "./constants";
+import { MARITAL, RELATIONS } from "./constants";
 import { fromDateInput, toDateInput } from "./format";
 
-export const COLUMNS = ["No KK", "Alamat", "NIK", "Nama", "Jenis Kelamin", "Tanggal Lahir", "Hubungan", "Pekerjaan", "Domisili"] as const;
+export const COLUMNS = ["No KK", "Alamat", "NIK", "Nama", "Jenis Kelamin", "Tanggal Lahir", "Hubungan", "Pekerjaan", "Domisili",
+  "Kelompok", "No Urut", "Tempat Lahir", "Status Perkawinan", "Pendidikan", "Penghasilan", "Sumur", "Kamar Mandi", "Jamban"] as const;
 type Column = (typeof COLUMNS)[number];
+const REQUIRED: Column[] = ["No KK", "Alamat", "NIK", "Nama", "Jenis Kelamin", "Tanggal Lahir", "Hubungan"];
 export const MAX_ROWS = 2000;
 
 export type ImportRow = {
   noKK: string; address: string; nik: string; name: string; gender: "L" | "P";
-  birthDate: Date; relation: string; job: string | null; domiciled: boolean;
+  birthDate: Date; relation: string; /** Hanya kolom yang ada di file, supaya data lama tidak ikut terhapus. */
+  extra: Partial<{ job: string | null; domiciled: boolean; newcomer: boolean; memberNo: number | null; birthPlace: string | null; marital: string | null; education: string | null; income: number | null }>;
+  home: Partial<Record<"well" | "bathroom" | "toilet", boolean | null>>;
 };
 
 const norm = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z]/g, "");
@@ -30,7 +34,7 @@ export function parseResidents(sheet: unknown[][]): { rows: ImportRow[]; errors:
   const errors: string[] = [];
   const header = (sheet[0] ?? []).map(norm);
   const at = Object.fromEntries(COLUMNS.map((c) => [c, header.indexOf(norm(c))])) as Record<Column, number>;
-  const missing = COLUMNS.filter((c) => at[c] < 0 && c !== "Pekerjaan" && c !== "Domisili");
+  const missing = REQUIRED.filter((c) => at[c] < 0);
   if (missing.length) return { rows: [], errors: [`Kolom tidak ditemukan: ${missing.join(", ")}. Pakai contoh file yang disediakan.`] };
 
   const rows: ImportRow[] = [];
@@ -63,10 +67,40 @@ export function parseResidents(sheet: unknown[][]): { rows: ImportRow[]; errors:
     if (!birthDate) fail("Tanggal Lahir tidak valid. Contoh: 17/08/1990.");
     const relation = RELATIONS.find((r) => norm(r) === norm(raw("Hubungan")));
     if (!relation) fail(`Hubungan harus salah satu dari: ${RELATIONS.join(", ")}.`);
-    const job = str("Pekerjaan").slice(0, 100) || null;
-    const dom = norm(raw("Domisili"));
-    if (!["", "ya", "y", "tidak", "t"].includes(dom)) fail("Domisili diisi Ya atau Tidak.");
-    if (gender && birthDate && relation) rows.push({ noKK, address, nik, name, gender, birthDate, relation, job, domiciled: !dom.startsWith("t") });
+    const has = (c: Column) => at[c] >= 0;
+    const extra: ImportRow["extra"] = {}, home: ImportRow["home"] = {};
+    if (has("Pekerjaan")) extra.job = str("Pekerjaan").slice(0, 100) || null;
+    if (has("Tempat Lahir")) extra.birthPlace = str("Tempat Lahir").slice(0, 100) || null;
+    if (has("Pendidikan")) extra.education = str("Pendidikan").slice(0, 100) || null;
+    if (has("Domisili")) {
+      const v = norm(raw("Domisili"));
+      if (!["", "ya", "y", "tidak", "t", "merantau"].includes(v)) fail("Domisili diisi Ya atau Merantau.");
+      extra.domiciled = !["tidak", "t", "merantau"].includes(v);
+    }
+    if (has("Kelompok")) {
+      const v = norm(raw("Kelompok"));
+      if (!["", "margorejo", "pendatang"].includes(v)) fail("Kelompok diisi Margorejo atau Pendatang.");
+      extra.newcomer = v === "pendatang";
+    }
+    if (has("Status Perkawinan")) {
+      const v = norm(raw("Status Perkawinan"));
+      extra.marital = MARITAL.find((m) => norm(m) === v) ?? null;
+      if (v && !extra.marital) fail(`Status Perkawinan harus salah satu dari: ${MARITAL.join(", ")}.`);
+    }
+    const number = (c: Column, max: number) => {
+      const v = str(c).replace(/^Rp/i, "").replace(/[.\s]/g, "");
+      if (v && (!/^\d+$/.test(v) || Number(v) > max)) fail(`${c} harus angka bulat.`);
+      return v ? Number(v) : null;
+    };
+    if (has("No Urut")) extra.memberNo = number("No Urut", 99);
+    if (has("Penghasilan")) extra.income = number("Penghasilan", 2_000_000_000);
+    for (const [c, key] of [["Sumur", "well"], ["Kamar Mandi", "bathroom"], ["Jamban", "toilet"]] as const) {
+      const v = norm(raw(c));
+      if (!has(c) || !v) continue;
+      if (!["a", "ada", "t", "tidak", "tidakada"].includes(v)) fail(`${c} diisi Ada atau Tidak.`);
+      home[key] = v.startsWith("a");
+    }
+    if (gender && birthDate && relation) rows.push({ noKK, address, nik, name, gender, birthDate, relation, extra, home });
   });
   if (!errors.length && !rows.length) errors.push("File tidak berisi data warga.");
   if (rows.length > MAX_ROWS) errors.push(`Paling banyak ${MAX_ROWS} baris sekali impor.`);

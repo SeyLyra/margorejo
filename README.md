@@ -1,6 +1,6 @@
 # Portal RT 004 / RW 005 Margorejo
 
-Website warga dan dashboard pengurus RT. Dibuat dengan Next.js, Prisma, PostgreSQL (Supabase), dan Tailwind CSS.
+Website warga dan dashboard Admin IT. Dibuat dengan Next.js, Prisma, PostgreSQL (Supabase), Vercel Blob, dan Tailwind CSS.
 
 ## 1. Database di Supabase
 
@@ -17,8 +17,9 @@ Hubungkan repository GitHub ini ke Vercel, lalu isi di **Settings > Environment 
 | --- | --- |
 | `DATABASE_URL` | Alamat Transaction pooler dari langkah 1 |
 | `ADMIN_PASSWORD` | Password untuk login pertama, minimal 8 karakter |
+| `BLOB_READ_WRITE_TOKEN` | Terisi otomatis setelah Blob store (akses Private) dihubungkan di menu Storage |
 
-Setiap deploy production membuat atau memperbarui tabel secara otomatis. Data contoh dan akun `ketua` hanya dibuat kalau database masih kosong. Setelah login pertama, ganti password di menu Pengaturan dan hapus `ADMIN_PASSWORD` dari Vercel.
+Setiap deploy production membuat atau memperbarui tabel secara otomatis. Data contoh dan akun `ketua` hanya dibuat kalau database masih kosong. Setelah login pertama, isi NIK dan ganti password di menu Pengaturan, lalu hapus `ADMIN_PASSWORD` dari Vercel.
 
 ## 3. Menjalankan di komputer (tidak wajib)
 
@@ -32,25 +33,29 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:3000. Halaman pengurus ada di http://localhost:3000/login. Kalau database-nya masih kosong, jalankan `npm run setup` dulu.
+Buka http://localhost:3000. Halaman login ada di http://localhost:3000/login. Kalau database-nya masih kosong, jalankan `npm run setup` dulu.
 
 ## Hak akses
 
-| Akun | Bisa apa |
-| --- | --- |
-| Ketua RT | Semua, termasuk menyetujui data dan mengatur akun |
-| Sekretaris | Data warga, informasi, kegiatan, galeri, pengurus, pelayanan |
-| Bendahara | Keuangan |
+Hanya **Admin IT** yang bisa masuk ke dashboard, paling banyak 3 akun aktif. Login memakai NIK dan password. Transaksi yang dicatat Admin IT langsung masuk hitungan kas.
 
-Informasi, kegiatan, dan transaksi dari Sekretaris atau Bendahara baru tampil atau dihitung setelah disetujui Ketua RT.
+## Alur pelayanan surat
 
-## Fitur tambahan
+1. Warga mengisi formulir di halaman Pelayanan. Nama dan NIK harus cocok dengan Data Kependudukan.
+2. Warga mendapat kode pelacakan, misalnya `SR-2026-000001`.
+3. Admin IT memeriksa permohonan. Saat status diubah ke **Selesai**, nomor surat dan PDF dibuat otomatis, satu kali saja.
+4. Warga mengecek status dengan kode dan NIK, lalu membuka PDF. Tautan PDF berlaku 5 menit.
 
+Permohonan lama tanpa NIK dibuatkan suratnya lewat tombol "Buat Surat". Kop surat dan kode nomor diatur di Pengaturan. Cocokkan dulu susunan kalimatnya dengan format surat dari desa.
+
+## Fitur lain
+
+- **Data warga:** warga yang pindah atau meninggal diarsipkan, dan bisa dipulihkan. Hapus permanen hanya dari Arsip.
 - **Impor Excel:** Data Kependudukan > Impor Excel. Unduh contoh file, isi, lalu unggah. Kalau ada baris yang salah, tidak ada data yang disimpan.
+- **Saldo awal:** Keuangan dan Kas. Hanya bisa diisi satu kali. Hapus dulu transaksi contoh.
 - **Iuran warga:** Keuangan > Iuran Warga. Tandai KK yang sudah bayar, lalu klik "Setor ke Kas" untuk memasukkan totalnya ke kas sebagai satu transaksi.
-- **Surat PDF:** Pelayanan > Surat. Kop surat dan kode nomor diatur di Pengaturan. Cocokkan dulu susunan kalimatnya dengan format surat dari desa.
-- **Lupa password:** Ketua RT bisa klik "Reset Password" di Pengaturan. Kalau Ketua RT sendiri yang lupa: `npm run reset-password -- ketua`.
-- **Banner:** foto diatur di Galeri ("Jadikan banner"), paling banyak 12.
+- **Dokumentasi dan Arsip:** hanya Foto Kegiatan berstatus Terbit yang bisa dibuat Publik. File lain selalu internal. Foto banner Beranda juga diatur di sini, paling banyak 12.
+- **Lupa password:** Admin IT lain bisa klik "Reset Password" di Pengaturan. Kalau tidak ada yang bisa masuk: `npm run reset-password -- NIK_ANDA`.
 
 ## Pemberitahuan permohonan baru
 
@@ -70,13 +75,15 @@ Pesannya hanya berisi jenis layanan, tanpa nama atau nomor warga. Setelah dipasa
 
 Semua warga, NIK, dan No. KK di awal adalah **contoh** (diawali `0000`). Untuk mulai dengan data asli:
 
-1. Hapus semua warga dan KK contoh dengan `npm run hapus-contoh`. Informasi, kegiatan, dan transaksi contoh bisa dihapus lewat dashboard.
-2. Ganti foto di menu Galeri. Foto bawaan dipotong dari gambar desain, jadi kurang tajam.
+1. Klik "Hapus Data Contoh" di Data Kependudukan (atau `npm run hapus-contoh`). Informasi, kegiatan, dan transaksi contoh dihapus dari menunya masing-masing.
+2. Ganti foto di Dokumentasi dan Arsip. Foto bawaan dipotong dari gambar desain, jadi kurang tajam.
 3. Isi WhatsApp, email, dan media sosial di menu Pengaturan. Ikonnya muncul setelah diisi.
 
 ## Keamanan dan cadangan
 
-- Semua data, foto, dan dokumen ada di database Supabase. Cadangkan secara rutin, misalnya dengan `pg_dump`.
+- Data ada di database Supabase. Foto dan dokumen baru ada di Vercel Blob (tertutup, hanya dibuka lewat website). Cadangkan keduanya secara rutin.
+- Paket gratis Vercel memberi 1 GB untuk Blob. Kalau batasnya terlewati, file tidak bisa dibuka sampai 30 hari.
+- Tanpa `BLOB_READ_WRITE_TOKEN`, misalnya di komputer sendiri, file disimpan di database dengan batas 4 MB.
 - File `.env` berisi password. Jangan dibagikan atau diunggah ke GitHub.
 - Supabase bisa membuka tabel lewat "Data API". Semua tabel di sini sudah dikunci (RLS). Kalau menambah tabel baru, aktifkan juga RLS-nya. Karena website ini tidak memakai Data API, fitur itu boleh dimatikan di Supabase.
 
@@ -84,8 +91,8 @@ Semua warga, NIK, dan No. KK di awal adalah **contoh** (diawali `0000`). Untuk m
 
 - `prisma/schema.prisma` dan `prisma/migrations`: struktur database
 - `src/app/(public)`: halaman warga
-- `src/app/admin`: dashboard pengurus
-- `src/actions`: proses simpan, hapus, dan persetujuan
-- `src/lib/auth.ts`: login dan hak akses
+- `src/app/admin`: dashboard Admin IT
+- `src/actions`: proses simpan, hapus, dan permohonan
+- `src/lib/auth.ts`: login
 
 Logo Kabupaten Sukoharjo diambil dari situs resmi https://sukoharjokab.go.id.

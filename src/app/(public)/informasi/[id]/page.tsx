@@ -7,7 +7,7 @@ import { fmtDate } from "@/lib/format";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  const post = Number.isSafeInteger(id) ? await db.post.findFirst({ where: { id, status: "APPROVED" } }) : null;
+  const post = Number.isSafeInteger(id) ? await db.post.findFirst({ where: { id, status: "PUBLISHED" } }) : null;
   if (!post) notFound();
   return (
     <PageShell title={post.title}>

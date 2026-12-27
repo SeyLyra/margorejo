@@ -44,7 +44,7 @@ export default async function PublicLayout({ children }: { children: React.React
             {social.map(({ href, label, color, Icon }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className={`rounded-full p-1.5 ${color}`}><Icon size={22} weight="fill" /></a>
             ))}
-            <Link href="/login" className="rounded-md bg-navy/70 px-2 py-1 text-xs hover:underline">Login Pengurus</Link>
+            <Link href="/login" className="rounded-md bg-navy/70 px-2 py-1 text-xs hover:underline">Login Admin IT</Link>
           </div>
         </div>
       </footer>

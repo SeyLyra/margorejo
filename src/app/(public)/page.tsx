@@ -3,7 +3,7 @@ import { ArrowRightIcon, CalendarDotsIcon, CaretRightIcon, ClipboardTextIcon, Cl
 import { HeroSlides } from "@/components/hero-slides";
 import { Slider } from "@/components/slider";
 import { Badge, DateBox, Empty, SeeAll, Stat } from "@/components/ui";
-import { getPopulation, getSettings, upcomingWhere } from "@/lib/data";
+import { getPopulation, getSettings, publicPhotos, upcomingWhere } from "@/lib/data";
 import { db } from "@/lib/db";
 import { fmtTime } from "@/lib/format";
 
@@ -11,11 +11,11 @@ export default async function Home() {
   const [s, pop, posts, events, active, hero, photos] = await Promise.all([
     getSettings(),
     getPopulation(),
-    db.post.findMany({ where: { status: "APPROVED" }, orderBy: [{ date: "desc" }, { id: "desc" }], take: 3 }),
+    db.post.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ date: "desc" }, { id: "desc" }], take: 3 }),
     db.event.findMany({ where: upcomingWhere(), orderBy: { startsAt: "asc" }, take: 3 }),
     db.event.count({ where: upcomingWhere() }),
-    db.photo.findMany({ where: { isHero: true }, orderBy: { id: "asc" }, take: 12 }),
-    db.photo.findMany({ orderBy: { id: "desc" }, take: 12 }),
+    db.document.findMany({ where: { ...publicPhotos, isHero: true }, orderBy: { id: "asc" }, take: 12 }),
+    db.document.findMany({ where: publicPhotos, orderBy: { id: "desc" }, take: 12 }),
   ]);
   return (
     <>
@@ -74,7 +74,7 @@ export default async function Home() {
               {photos.length === 0 ? <Empty>Belum ada foto.</Empty> : (
                 <Slider label="Galeri foto">
                   {photos.map((p) => (
-                    <img key={p.id} src={`/api/files/${p.fileId}`} alt={p.title} className="h-28 w-[calc((100%-0.5rem)/2)] shrink-0 snap-start rounded-lg object-cover sm:w-[calc((100%-1.5rem)/4)]" />
+                    <img key={p.id} src={`/api/files/${p.fileId}`} alt={p.title} loading="lazy" className="h-28 w-[calc((100%-0.5rem)/2)] shrink-0 snap-start rounded-lg object-cover sm:w-[calc((100%-1.5rem)/4)]" />
                   ))}
                 </Slider>
               )}
@@ -98,7 +98,7 @@ export default async function Home() {
                         <h3 className="text-base leading-snug font-bold group-hover:text-brand">{e.title}</h3>
                         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-soft">
                           <span className="flex items-center gap-1"><ClockIcon size={16} /> {fmtTime(e.startsAt)}</span>
-                          <span className="flex items-center gap-1"><MapPinIcon size={16} weight="fill" /> {e.location}</span>
+                          {e.location && <span className="flex items-center gap-1"><MapPinIcon size={16} weight="fill" /> {e.location}</span>}
                         </p>
                       </div>
                     </Link>

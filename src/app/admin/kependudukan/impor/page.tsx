@@ -1,17 +1,15 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { importResidents } from "@/actions/import";
 import { AdminHead, Panel } from "@/components/admin-ui";
 import { ActionForm } from "@/components/form";
 import { Field } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { can, RELATIONS } from "@/lib/constants";
+import { MARITAL, RELATIONS } from "@/lib/constants";
 
 export const maxDuration = 60;
 
 export default async function Page() {
-  const user = await requireUser();
-  if (!can(user.role, "residents")) redirect("/admin/kependudukan");
+  await requireUser();
   return (
     <>
       <AdminHead title="Impor Data Warga dari Excel"><Link className="btn-light" href="/admin/kependudukan">Kembali</Link></AdminHead>
@@ -22,6 +20,10 @@ export default async function Page() {
           <li>NIK dan No KK harus berformat Teks. Di contoh file sudah diatur.</li>
           <li>Tanggal lahir ditulis seperti 17/08/1990.</li>
           <li>Hubungan: {RELATIONS.join(", ")}.</li>
+          <li>Domisili: Ya atau Merantau. Kelompok: Margorejo atau Pendatang.</li>
+          <li>Status Perkawinan: {MARITAL.join(", ")}.</li>
+          <li>Sumur, Kamar Mandi, dan Jamban: Ada atau Tidak.</li>
+          <li>Kolom Pekerjaan sampai Jamban boleh dikosongkan. Kolom yang dihapus dari file tidak mengubah data lama.</li>
         </ul>
       </Panel>
       <Panel title="2. Unggah file">

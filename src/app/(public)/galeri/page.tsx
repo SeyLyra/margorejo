@@ -1,6 +1,6 @@
-import { FileArrowDownIcon } from "@phosphor-icons/react/ssr";
 import { PageShell } from "@/components/page-shell";
 import { Empty, pageNo, Pager } from "@/components/ui";
+import { publicPhotos } from "@/lib/data";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Galeri" };
@@ -8,10 +8,9 @@ const SIZE = 24;
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const page = pageNo((await searchParams).hal);
-  const [total, photos, docs] = await Promise.all([
-    db.photo.count(),
-    db.photo.findMany({ orderBy: { id: "desc" }, skip: (page - 1) * SIZE, take: SIZE }),
-    db.document.findMany({ where: { isPublic: true }, orderBy: { id: "desc" } }),
+  const [total, photos] = await Promise.all([
+    db.document.count({ where: publicPhotos }),
+    db.document.findMany({ where: publicPhotos, orderBy: { id: "desc" }, skip: (page - 1) * SIZE, take: SIZE }),
   ]);
   return (
     <PageShell title="Galeri">
@@ -27,14 +26,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ))}
       </ul>
       <Pager page={page} pages={Math.ceil(total / SIZE)} href={(p) => `/galeri?hal=${p}`} />
-      {docs.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-3 text-xl font-bold">Dokumen</h2>
-          <ul className="grid gap-2">
-            {docs.map((d) => <li key={d.id}><a className="link inline-flex items-center gap-2" href={`/api/files/${d.fileId}`}><FileArrowDownIcon size={20} /> {d.title}</a></li>)}
-          </ul>
-        </section>
-      )}
     </PageShell>
   );
 }

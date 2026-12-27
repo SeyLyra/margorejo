@@ -7,7 +7,7 @@ import { fmtDate } from "@/lib/format";
 export const metadata = { title: "Cari" };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = one((await searchParams).q).trim().slice(0, 100);
-  const status = "APPROVED" as const;
+  const status = "PUBLISHED" as const;
   const [posts, events] = q
     ? await Promise.all([
         db.post.findMany({ where: { status, OR: [{ title: { contains: q, mode: "insensitive" } }, { content: { contains: q, mode: "insensitive" } }] }, orderBy: { date: "desc" }, take: 20 }),

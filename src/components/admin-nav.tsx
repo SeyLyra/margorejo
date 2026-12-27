@@ -2,18 +2,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CalendarDotsIcon, CheckSquareIcon, FileTextIcon, GearSixIcon, ImagesIcon, ListIcon, SignOutIcon, SquaresFourIcon, UsersIcon, UsersThreeIcon, WalletIcon, XIcon } from "@phosphor-icons/react";
+import { CalendarDotsIcon, ChartBarIcon, ClockCounterClockwiseIcon, FileTextIcon, GearSixIcon, ImagesIcon, ListIcon, SignOutIcon, SquaresFourIcon, UsersIcon, UsersThreeIcon, WalletIcon, XIcon } from "@phosphor-icons/react";
 import { logout } from "@/actions/auth";
 
 const LINKS = [
   ["/admin", "Dashboard", SquaresFourIcon],
-  ["/admin/kepengurusan", "Susunan Kepengurusan", UsersIcon],
-  ["/admin/kependudukan", "Data Kependudukan (Data Warga & KK)", UsersThreeIcon],
+  ["/admin/kependudukan", "Data Kependudukan", UsersThreeIcon],
   ["/admin/keuangan", "Keuangan dan Kas", WalletIcon],
   ["/admin/informasi", "Informasi dan Kegiatan", CalendarDotsIcon],
-  ["/admin/galeri", "Galeri Foto / Arsip Dokumen", ImagesIcon],
+  ["/admin/kepengurusan", "Susunan Kepengurusan", UsersIcon],
+  ["/admin/dokumentasi", "Dokumentasi dan Arsip", ImagesIcon],
   ["/admin/pelayanan", "Pelayanan Administrasi", FileTextIcon],
-  ["/admin/persetujuan", "Persetujuan & Riwayat Aktivitas", CheckSquareIcon],
+  ["/admin/laporan", "Laporan dan Rekapitulasi", ChartBarIcon],
+  ["/admin/riwayat", "Riwayat Aktivitas", ClockCounterClockwiseIcon],
   ["/admin/pengaturan", "Pengaturan", GearSixIcon],
 ] as const;
 

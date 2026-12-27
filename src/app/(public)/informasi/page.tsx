@@ -11,10 +11,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const q = await searchParams;
   const events = one(q.tab) === "kegiatan";
   const page = pageNo(q.hal);
-  const where = { status: "APPROVED" as const };
+  const where = { status: "PUBLISHED" as const };
   const range = { skip: (page - 1) * SIZE, take: SIZE };
   const [total, items] = events
-    ? [await db.event.count({ where }), (await db.event.findMany({ where, orderBy: { startsAt: "desc" }, ...range })).map((e) => ({ id: e.id, title: e.title, date: e.startsAt, text: `${fmtTime(e.startsAt)} · ${e.location}`, type: "" }))]
+    ? [await db.event.count({ where }), (await db.event.findMany({ where, orderBy: { startsAt: "desc" }, ...range })).map((e) => ({ id: e.id, title: e.title, date: e.startsAt, text: [fmtTime(e.startsAt), e.location].filter(Boolean).join(" · "), type: "" }))]
     : [await db.post.count({ where }), (await db.post.findMany({ where, orderBy: [{ date: "desc" }, { id: "desc" }], ...range })).map((p) => ({ id: p.id, title: p.title, date: p.date, text: p.content, type: p.type as string }))];
   const base = events ? "/informasi?tab=kegiatan&" : "/informasi?";
   return (

@@ -47,6 +47,10 @@ export function when(fd: FormData, key: string, label: string, parse: (v: string
   return d;
 }
 
+/** Tanggal yang boleh kosong. */
+export const whenOptional = (fd: FormData, key: string, label: string, parse: (v: string) => Date) =>
+  fd.get(key) ? when(fd, key, label, parse) : null;
+
 export function idOf(fd: FormData) {
   const id = Number(fd.get("id"));
   return Number.isInteger(id) && id > 0 ? id : null;

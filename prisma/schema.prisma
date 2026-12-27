@@ -8,6 +8,7 @@ datasource db {
 }
 
 enum Role {
+  ADMIN_IT // satu-satunya yang boleh masuk; tiga di bawah ini peran lama
   KETUA
   SEKRETARIS
   BENDAHARA
@@ -17,6 +18,14 @@ enum Status {
   PENDING
   APPROVED
   REJECTED
+}
+
+/// Untuk informasi, kegiatan, dan dokumen. Hanya PUBLISHED yang tampil untuk warga.
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED // khusus kegiatan
+  ARCHIVED
 }
 
 enum Gender {
@@ -37,6 +46,7 @@ enum TxType {
 
 enum RequestStatus {
   BARU
+  PERLU_PERBAIKAN
   DIPROSES
   SELESAI
   DITOLAK
@@ -45,11 +55,11 @@ enum RequestStatus {
 model User {
   id           Int       @id @default(autoincrement())
   name         String
-  username     String    @unique
+  username     String    @unique // NIK 16 angka; akun lama boleh nama biasa
   passwordHash String
   role         Role
   active       Boolean   @default(true)
-  mustChange   Boolean   @default(false) // password dibuatkan Ketua, perlu diganti
+  mustChange   Boolean   @default(false) // password dibuatkan orang lain, perlu diganti
   createdAt    DateTime  @default(now())
   sessions     Session[]
 }
@@ -76,32 +86,47 @@ model Setting {
 }
 
 model Official {
-  id       Int     @id @default(autoincrement())
-  name     String
-  position String
-  order    Int     @default(0)
-  photoId  String?
+  id        Int       @id @default(autoincrement())
+  name      String
+  position  String
+  order     Int       @default(0)
+  photoId   String?
+  termStart DateTime?
+  termEnd   DateTime?
+  duties    String?
+  archived  Boolean   @default(false)
 }
 
 model Household {
   id        Int        @id @default(autoincrement())
   noKK      String     @unique
   address   String
+  well      Boolean?
+  bathroom  Boolean?
+  toilet    Boolean?
   residents Resident[]
   dues      Due[]
 }
 
 model Resident {
-  id          Int       @id @default(autoincrement())
-  nik         String    @unique
+  id          Int              @id @default(autoincrement())
+  nik         String           @unique
   name        String
   gender      Gender
   birthDate   DateTime
   relation    String
   job         String?
-  domiciled   Boolean   @default(true)
+  domiciled   Boolean          @default(true) // false = merantau
+  newcomer    Boolean          @default(false) // pendatang / warga luar Margorejo
+  memberNo    Int? // nomor urut dalam KK
+  birthPlace  String?
+  marital     String?
+  education   String?
+  income      Int?
+  archivedAt  DateTime?
   householdId Int
-  household   Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household   Household        @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  requests    ServiceRequest[]
 
   @@index([name])
 }
@@ -109,6 +134,7 @@ model Resident {
 model Transaction {
   id          Int      @id @default(autoincrement())
   date        DateTime
+  category    String   @default("Umum")
   description String
   type        TxType
   amount      Int
@@ -118,6 +144,16 @@ model Transaction {
   dues        Due[]
 
   @@index([status, date])
+}
+
+/// Saldo awal kas, hanya satu baris (id 1) dan tidak bisa diubah.
+model OpeningBalance {
+  id        Int      @id @default(1)
+  amount    Int
+  date      DateTime
+  note      String?
+  createdBy String
+  createdAt DateTime @default(now())
 }
 
 /// Iuran satu KK untuk satu bulan. Masuk kas setelah disetor (transactionId terisi).
@@ -149,33 +185,43 @@ model Letter {
   request   ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
   createdBy String
   createdAt DateTime        @default(now())
+  links     LetterLink[]
 
   @@unique([year, seq])
 }
 
+/// Tautan surat untuk warga, berlaku 5 menit.
+model LetterLink {
+  id        String   @id // sha256 dari token di alamat
+  letterId  Int
+  letter    Letter   @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
 model Post {
-  id        Int      @id @default(autoincrement())
+  id        Int           @id @default(autoincrement())
   title     String
   type      PostType
   content   String
   date      DateTime
-  status    Status   @default(PENDING)
+  status    PublishStatus @default(DRAFT)
   createdBy String
-  createdAt DateTime @default(now())
+  createdAt DateTime      @default(now())
 
   @@index([status, date])
 }
 
 model Event {
-  id          Int      @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   title       String
   description String
   startsAt    DateTime
+  endsAt      DateTime?
   location    String
   imageId     String?
-  status      Status   @default(PENDING)
+  status      PublishStatus @default(DRAFT)
   createdBy   String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime      @default(now())
 
   @@index([status, startsAt])
 }
@@ -185,40 +231,42 @@ model FileAsset {
   name      String
   mime      String
   size      Int
-  data      Bytes
+  data      Bytes? // file kecil atau lama; file baru ada di Vercel Blob
+  blobPath  String?  @unique
   isPublic  Boolean  @default(true)
   createdAt DateTime @default(now())
 }
 
-model Photo {
-  id        Int      @id @default(autoincrement())
-  title     String
-  fileId    String
-  isHero    Boolean  @default(false)
-  createdAt DateTime @default(now())
-}
-
 model Document {
-  id        Int      @id @default(autoincrement())
-  title     String
-  fileId    String
-  isPublic  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id          Int           @id @default(autoincrement())
+  title       String
+  category    String
+  description String?
+  fileId      String
+  isPublic    Boolean       @default(false) // hanya boleh true untuk Foto Kegiatan yang sudah terbit
+  status      PublishStatus @default(DRAFT)
+  isHero      Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  @@index([status, isPublic])
 }
 
 model ServiceRequest {
-  id        Int           @id @default(autoincrement())
-  code      String        @unique
-  name      String
-  phone     String
-  address   String
-  type      String
-  purpose   String
-  status    RequestStatus @default(BARU)
-  note      String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  letters   Letter[]
+  id         Int           @id @default(autoincrement())
+  code       String        @unique
+  name       String
+  nik        String?
+  residentId Int?
+  resident   Resident?     @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  phone      String?
+  address    String? // hanya dari formulir lama
+  type       String
+  purpose    String
+  status     RequestStatus @default(BARU)
+  note       String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  letters    Letter[]
 }
 
 model ActivityLog {

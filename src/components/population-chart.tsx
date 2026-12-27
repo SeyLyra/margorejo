@@ -6,9 +6,10 @@ const COLORS = ["#0b6fe8", "#e8467f"];
 const R = 40;
 const C = 2 * Math.PI * R;
 
-export function PopulationChart({ male, female, ages }: { male: number; female: number; ages: Datum[] }) {
+export function PopulationChart({ male, female, ages: groups }: { male: number; female: number; ages: { label: string; counts: number[] }[] }) {
   const [tab, setTab] = useState<"gender" | "age">("gender");
   const [hover, setHover] = useState<number | null>(null);
+  const ages: Datum[] = groups.map((g) => ({ label: g.label, value: g.counts.reduce((a, b) => a + b, 0) }));
   const total = male + female;
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
   const genders = [{ label: "Laki-laki", value: male }, { label: "Perempuan", value: female }];
@@ -53,7 +54,7 @@ export function PopulationChart({ male, female, ages }: { male: number; female: 
       ) : (
         <ul className="mt-5 grid gap-3.5 text-sm">
           {ages.map((a) => (
-            <li key={a.label} title={`${a.label}: ${a.value} orang (${pct(a.value)}%)`} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2">
+            <li key={a.label} title={`${a.label}: ${a.value} orang (${pct(a.value)}%)`} className="grid grid-cols-[8rem_1fr_2.5rem] items-center gap-2">
               <span>{a.label}</span>
               <span className="h-4 rounded-r bg-[#0b6fe8]" style={{ width: `${(a.value / maxAge) * 100}%` }} />
               <strong className="text-right">{a.value}</strong>

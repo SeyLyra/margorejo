@@ -4,7 +4,6 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
-import { can, type Permission } from "./constants";
 import { UserError } from "./form";
 
 const COOKIE = "rt_session";
@@ -32,6 +31,7 @@ export async function destroySession() {
   jar.delete(COOKIE);
 }
 
+/** Portal internal hanya untuk Admin IT, jadi akun dengan peran lain dianggap belum login. */
 export const getUser = cache(async () => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
@@ -39,20 +39,29 @@ export const getUser = cache(async () => {
     where: { id: digest(token) },
     include: { user: { select: { id: true, name: true, username: true, role: true, active: true, mustChange: true } } },
   });
-  if (!session || session.expiresAt < new Date() || !session.user.active) return null;
+  if (!session || session.expiresAt < new Date() || !session.user.active || session.user.role !== "ADMIN_IT") return null;
   return session.user;
 });
 
-/** Untuk halaman admin: belum login diarahkan ke /login. */
+/** Untuk halaman admin dan server action: belum login diarahkan ke /login. */
 export async function requireUser() {
   return (await getUser()) ?? redirect("/login");
 }
 
-/** Untuk server action: wajib login dan punya hak akses. */
-export async function authorize(permission: Permission) {
-  const user = await requireUser();
-  if (!can(user.role, permission)) throw new UserError("Maaf, akun Anda tidak punya akses untuk ini.");
-  return user;
+/**
+ * Membatasi percobaan gagal per alamat internet dalam 15 menit. Dicatat sebelum
+ * dicek supaya percobaan bersamaan tetap terhitung; panggil hasilnya kalau berhasil.
+ */
+export async function limitAttempts(scope: string, perIp: number, total = Infinity) {
+  const ip = ((await headers()).get("x-forwarded-for") ?? "lokal").split(",")[0].trim().slice(0, 60);
+  await db.loginAttempt.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 15 * 60e3) } } });
+  const [fromHere, all] = await Promise.all([
+    db.loginAttempt.count({ where: { username: scope, ip } }),
+    db.loginAttempt.count({ where: { username: scope } }),
+  ]);
+  if (fromHere >= perIp || all >= total) throw new UserError("Terlalu banyak percobaan. Coba lagi 15 menit lagi.");
+  const { id } = await db.loginAttempt.create({ data: { username: scope, ip } });
+  return () => db.loginAttempt.deleteMany({ where: { id } });
 }
 
 export const logActivity = (userName: string, action: string) =>

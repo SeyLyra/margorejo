@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 
 export const metadata = { title: "Susunan Pengurus" };
 export default async function Page() {
-  const officials = await db.official.findMany({ orderBy: [{ order: "asc" }, { id: "asc" }] });
+  const officials = await db.official.findMany({ where: { archived: false }, orderBy: [{ order: "asc" }, { id: "asc" }] });
   return (
     <PageShell title="Susunan Pengurus" intro="Pengurus yang siap membantu warga.">
       {officials.length === 0 && <Empty>Data pengurus belum diisi.</Empty>}
