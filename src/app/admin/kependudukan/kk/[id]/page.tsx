@@ -19,7 +19,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!h) notFound();
   return (
     <>
-      <AdminHead title="Kartu Keluarga" intro={`${maskId(h.noKK)} · ${h.address}`} ok={one((await searchParams).ok)}>
+      <AdminHead title="Kartu Keluarga" intro={`No. KK: ${maskId(h.noKK)} · ${h.address}`} ok={one((await searchParams).ok)}>
         <Link className="btn-light" href="/admin/kependudukan?tab=kk">Kembali</Link>
         <Link className="btn" href={`/admin/kependudukan/warga?kk=${h.id}`}>+ Tambah Anggota</Link>
       </AdminHead>
@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <tbody>
             {h.residents.map((r) => (
               <tr key={r.id}>
-                <td>{r.memberNo ?? "-"}</td><td className="font-medium">{r.name} {r.archivedAt && <Badge value="ARCHIVED" />}</td><td>{r.relation}</td><td>{GENDER_LABEL[r.gender]}</td><td>{ageOf(r.birthDate)} th</td><td>{r.job ?? "-"}</td><td>{r.domiciled ? "RT ini" : "Merantau"}</td>
+                <td>{r.memberNo ?? "-"}</td><td className="font-medium">{r.name} {r.archivedAt && <Badge value="ARCHIVED" />}</td><td>{r.relation}</td><td>{GENDER_LABEL[r.gender]}</td><td>{r.birthDate ? `${ageOf(r.birthDate)} th` : "-"}</td><td>{r.job ?? "-"}</td><td>{r.domiciled ? "RT ini" : "Merantau"}</td>
                 <td className="text-right whitespace-nowrap">{r.archivedAt
                   ? <ActionButton action={archiveResident} id={r.id} fields={{ restore: "1" }}>Pulihkan</ActionButton>
                   : <><Link className="link mr-2" href={`/admin/kependudukan/warga?edit=${r.id}`}>Ubah</Link><ActionButton action={archiveResident} id={r.id} confirmText={`Arsipkan data ${r.name}?`} className="btn-danger">Arsipkan</ActionButton></>}</td>

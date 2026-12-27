@@ -164,7 +164,7 @@ export async function saveHousehold(_: FormState, fd: FormData) {
     const id = idOf(fd);
     const has = (key: string) => ({ ada: true, tidak: false })[String(fd.get(key))] ?? null;
     const data = {
-      noKK: digits(fd, "noKK", "No. KK", 16),
+      noKK: fd.get("noKK") ? digits(fd, "noKK", "No. KK", 16) : null,
       address: text(fd, "address", "Alamat", { max: 200 }),
       well: has("well"), bathroom: has("bathroom"), toilet: has("toilet"),
     };
@@ -190,14 +190,16 @@ export async function saveResident(_: FormState, fd: FormData) {
   return guard(async () => {
     const user = await requireUser();
     const id = idOf(fd);
-    const noKK = digits(fd, "noKK", "No. KK", 16);
-    const household = await db.household.findUnique({ where: { noKK } });
-    if (!household) throw new UserError("No. KK belum terdaftar. Tambahkan KK-nya dulu.");
-    const birthDate = when(fd, "birthDate", "Tanggal lahir", fromDateInput);
-    if (birthDate > new Date()) throw new UserError("Tanggal lahir tidak boleh di masa depan.");
+    // KK yang belum punya nomor dikenali dari id-nya.
+    const household = fd.get("noKK")
+      ? await db.household.findUnique({ where: { noKK: digits(fd, "noKK", "No. KK", 16) } })
+      : await db.household.findFirst({ where: { id: Number(fd.get("householdId")) || 0, noKK: null } });
+    if (!household) throw new UserError(fd.get("noKK") ? "No. KK belum terdaftar. Isi dulu nomornya di halaman KK." : "No. KK wajib diisi.");
+    const birthDate = fd.get("birthDate") ? when(fd, "birthDate", "Tanggal lahir", fromDateInput) : null;
+    if (birthDate && birthDate > new Date()) throw new UserError("Tanggal lahir tidak boleh di masa depan.");
     const optional = (key: string, label: string) => text(fd, key, label, { max: 100, optional: true }) || null;
     const data = {
-      nik: digits(fd, "nik", "NIK", 16),
+      nik: fd.get("nik") ? digits(fd, "nik", "NIK", 16) : null,
       name: text(fd, "name", "Nama", { max: 100 }),
       gender: choice(fd, "gender", "Jenis kelamin", ["L", "P"]),
       relation: choice(fd, "relation", "Hubungan keluarga", RELATIONS),

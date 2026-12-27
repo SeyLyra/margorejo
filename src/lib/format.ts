@@ -26,7 +26,8 @@ export const fromDateInput = (v: string) => new Date(`${v}T00:00:00+07:00`);
 export const fromDateTimeInput = (v: string) => new Date(`${v.slice(0, 16)}:00+07:00`);
 export const startOfToday = () => fromDateInput(toDateInput(new Date()));
 
-export function ageOf(birth: Date) {
+export function ageOf(birth: Date | null) {
+  if (!birth) return null;
   const [y, m, d] = toDateInput(birth).split("-").map(Number);
   const [ny, nm, nd] = toDateInput(new Date()).split("-").map(Number);
   return ny - y - (nm < m || (nm === m && nd < d) ? 1 : 0);
@@ -41,4 +42,4 @@ export const monthName = (m: string) => fmtMonthYear(fromDateInput(`${m}-01`));
 export const waNumber = (phone: string) => phone.replace(/^\+/, "").replace(/^0/, "62");
 
 /** NIK / No. KK disamarkan di tabel; angka lengkap hanya di form edit. */
-export const maskId = (v: string) => `${v.slice(0, 4)}••••••••${v.slice(-4)}`;
+export const maskId = (v: string | null) => (v ? `${v.slice(0, 4)}••••••••${v.slice(-4)}` : "Belum diisi");

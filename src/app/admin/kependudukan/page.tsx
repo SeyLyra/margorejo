@@ -76,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
               {residents.map((r, i) => (
                 <tr key={r.id} className="[&>td]:whitespace-nowrap">
                   <td>{range.skip + i + 1}</td><td><Link className="link" href={`/admin/kependudukan/kk/${r.householdId}`}>{maskId(r.household.noKK)}</Link></td><td>{maskId(r.nik)}</td><td className="font-medium">{r.name}</td><td>{r.gender}</td>
-                  <td>{r.birthPlace && `${r.birthPlace}, `}{fmtShort(r.birthDate)}</td><td>{ageOf(r.birthDate)}</td><td>{r.domiciled ? "T" : "-"}</td><td>{r.domiciled ? "-" : "MRT"}</td>
+                  <td>{r.birthPlace && `${r.birthPlace}, `}{r.birthDate ? fmtShort(r.birthDate) : "-"}</td><td>{ageOf(r.birthDate) ?? "-"}</td><td>{r.domiciled ? "T" : "-"}</td><td>{r.domiciled ? "-" : "MRT"}</td>
                   <td>{r.marital ?? "-"}</td><td>{r.education ?? "-"}</td><td>{r.job ?? "-"}</td><td>{yes(r.household.well)}</td><td>{yes(r.household.bathroom)}</td><td>{yes(r.household.toilet)}</td><td className="text-right">{r.income === null ? "-" : rupiah(r.income)}</td>
                   <td>{r.archivedAt
                     ? <><ActionButton action={archiveResident} id={r.id} fields={{ restore: "1" }}>Pulihkan</ActionButton>{" "}<ActionButton action={deleteResident} id={r.id} confirmText={`Hapus permanen data ${r.name}? Tidak bisa dikembalikan.`} className="btn-danger">Hapus permanen</ActionButton></>

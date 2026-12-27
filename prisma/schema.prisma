@@ -99,7 +99,7 @@ model Official {
 
 model Household {
   id        Int        @id @default(autoincrement())
-  noKK      String     @unique
+  noKK      String?    @unique // kosong = belum diisi
   address   String
   well      Boolean?
   bathroom  Boolean?
@@ -110,10 +110,10 @@ model Household {
 
 model Resident {
   id          Int              @id @default(autoincrement())
-  nik         String           @unique
+  nik         String?          @unique // kosong = belum diisi
   name        String
   gender      Gender
-  birthDate   DateTime
+  birthDate   DateTime?
   relation    String
   job         String?
   domiciled   Boolean          @default(true) // false = merantau

@@ -6,7 +6,7 @@ const FACILITIES = [["well", "Sumur"], ["bathroom", "Kamar mandi"], ["toilet", "
 export function HouseholdFields({ h }: { h?: Household }) {
   return (
     <>
-      <Field label="No. KK" hint="16 angka"><input name="noKK" className="input" inputMode="numeric" defaultValue={h?.noKK} required maxLength={16} /></Field>
+      <Field label="No. KK" hint="16 angka, kosongkan kalau belum ada"><input name="noKK" className="input" inputMode="numeric" defaultValue={h?.noKK ?? ""} maxLength={16} /></Field>
       <Field label="Alamat"><input name="address" className="input" defaultValue={h?.address} required maxLength={200} /></Field>
       {FACILITIES.map(([key, label]) => (
         <Field key={key} label={label}>

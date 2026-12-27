@@ -8,9 +8,9 @@ export type RequestStatusName = keyof typeof REQUEST_LABEL;
 export const TX_LABEL = { MASUK: "Pemasukan", KELUAR: "Pengeluaran" } as const;
 export const GENDER_LABEL = { L: "Laki-laki", P: "Perempuan" } as const;
 export const RELATIONS = ["Kepala Keluarga", "Istri", "Suami", "Anak", "Orang Tua", "Famili Lain"];
-export const MARITAL = ["Belum Kawin", "Kawin", "Cerai Hidup", "Cerai Mati"];
+export const MARITAL = ["Belum Kawin", "Kawin", "Cerai Hidup", "Cerai Mati", "Duda/Janda"];
 /** Saran isian saja; isian lain tetap boleh. */
-export const EDUCATIONS = ["Belum Sekolah", "TK/PAUD", "SD", "SMP", "SMA/SMK", "D1–D3", "D4/S1", "S2", "S3"];
+export const EDUCATIONS = ["Tidak Sekolah", "Belum Sekolah", "TK/PAUD", "SD", "SMP", "SMA/SMK", "D1–D3", "D4/S1", "S2", "S3"];
 export const TX_CATEGORIES = ["Iuran warga", "Donasi", "Kegiatan RT", "Administrasi", "Kebersihan", "Keamanan", "Sosial", "Umum"];
 
 export const PHOTO_CATEGORY = "Foto Kegiatan";

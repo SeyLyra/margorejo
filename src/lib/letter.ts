@@ -6,6 +6,7 @@ import type { Prisma, Household, Resident } from "@/generated/prisma/client";
 import { GENDER_LABEL } from "./constants";
 import { getSettings } from "./data";
 import { db } from "./db";
+import { UserError } from "./form";
 import { fmtDate, toDateInput } from "./format";
 import { openFile } from "./upload";
 
@@ -36,14 +37,15 @@ export async function issueLetter(
     db.official.findFirst({ where: { archived: false, position: { equals: "Ketua RT", mode: "insensitive" } }, orderBy: { order: "asc" } }),
   ]);
   const now = new Date(), r = v.resident;
+  if (!r.nik) throw new UserError(`NIK ${r.name} belum diisi. Lengkapi dulu di Data Kependudukan.`);
   const [year, month] = toDateInput(now).split("-").map(Number);
   const data: LetterData = {
     head: s.letterHead, place: s.letterPlace, date: fmtDate(now), chief: chief?.name ?? "", logoId: s.logoId, purpose: v.purpose,
     fields: [
       ["Nama", r.name],
       ["NIK", r.nik],
-      ["No. KK", r.household.noKK],
-      [r.birthPlace ? "Tempat, tgl lahir" : "Tanggal lahir", `${r.birthPlace ? `${r.birthPlace}, ` : ""}${fmtDate(r.birthDate)}`],
+      ["No. KK", r.household.noKK ?? "-"],
+      [r.birthPlace ? "Tempat, tgl lahir" : "Tanggal lahir", `${r.birthPlace ? `${r.birthPlace}, ` : ""}${r.birthDate ? fmtDate(r.birthDate) : "-"}`],
       ["Jenis kelamin", GENDER_LABEL[r.gender]],
       ["Pekerjaan", r.job ?? "-"],
       ["Alamat", r.household.address],

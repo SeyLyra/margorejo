@@ -34,6 +34,7 @@ export async function getPopulation() {
   ]);
   const row = (label: string): GroupRow => ({ label, counts: [0, 0, 0] });
   const ages = AGE_GROUPS.map((g) => row(g.label));
+  const noAge = row("Belum diisi");
   const schools = new Map<string, GroupRow>();
   const groups = [0, 0, 0];
   let male = 0;
@@ -42,7 +43,7 @@ export async function getPopulation() {
     groups[g]++;
     if (r.gender === "L") male++;
     const age = ageOf(r.birthDate);
-    ages[AGE_GROUPS.findIndex((a) => age <= a.max)].counts[g]++;
+    (age === null ? noAge : ages[AGE_GROUPS.findIndex((a) => age <= a.max)]).counts[g]++;
     const school = r.education ?? "Belum diisi";
     if (!schools.has(school)) schools.set(school, row(school));
     schools.get(school)!.counts[g]++;
@@ -56,7 +57,7 @@ export async function getPopulation() {
     female: total - male,
     domiciledPct: total ? Math.floor((residents.filter((r) => r.domiciled).length / total) * 100) : 0,
     groups,
-    ages,
+    ages: noAge.counts.some(Boolean) ? [...ages, noAge] : ages,
     educations: [...schools.values()].sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label, "id")),
   };
 }

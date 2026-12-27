@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
       )}
       {resident && (
         <Panel title={`Surat untuk ${resident.name}`} close="/admin/pelayanan/surat">
-          <p className="mb-4 text-sm text-soft">{maskId(resident.nik)} · {resident.household.address}. Pastikan ini orang yang benar.</p>
+          <p className="mb-4 text-sm text-soft">NIK: {maskId(resident.nik)} · {resident.household.address}. Pastikan ini orang yang benar.</p>
           <ActionForm action={createLetter} submit="Buat Surat PDF" className={FORM_GRID}>
             <input type="hidden" name="id" value={resident.id} /><input type="hidden" name="requestId" value={request?.id ?? ""} />
             <Field label="Judul surat"><input name="title" className="input" defaultValue={request ? SERVICES[request.type] ?? request.type : "Surat Pengantar"} required maxLength={80} /></Field>

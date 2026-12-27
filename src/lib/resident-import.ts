@@ -8,8 +8,9 @@ const REQUIRED: Column[] = ["No KK", "Alamat", "NIK", "Nama", "Jenis Kelamin", "
 export const MAX_ROWS = 2000;
 
 export type ImportRow = {
-  noKK: string; address: string; nik: string; name: string; gender: "L" | "P";
-  birthDate: Date; relation: string; /** Hanya kolom yang ada di file, supaya data lama tidak ikut terhapus. */
+  /** No. KK, atau tanda sementara "#baris" untuk keluarga yang nomornya belum ada. */
+  kk: string; address: string; nik: string | null; name: string; gender: "L" | "P";
+  birthDate: Date | null; relation: string; /** Hanya kolom yang ada di file, supaya data lama tidak ikut terhapus. */
   extra: Partial<{ job: string | null; domiciled: boolean; newcomer: boolean; memberNo: number | null; birthPlace: string | null; marital: string | null; education: string | null; income: number | null }>;
   home: Partial<Record<"well" | "bathroom" | "toilet", boolean | null>>;
 };
@@ -39,6 +40,7 @@ export function parseResidents(sheet: unknown[][]): { rows: ImportRow[]; errors:
 
   const rows: ImportRow[] = [];
   const seen = new Map<string, number>();
+  let family = ""; // keluarga tanpa No. KK yang sedang dibaca
   const addressOf = new Map<string, string>();
   sheet.slice(1).forEach((cells, i) => {
     const line = i + 2;
@@ -47,26 +49,31 @@ export function parseResidents(sheet: unknown[][]): { rows: ImportRow[]; errors:
     const str = (c: Column) => String(raw(c) ?? "").trim();
     const fail = (msg: string) => { errors.push(`Baris ${line}: ${msg}`); };
     const id16 = (c: "NIK" | "No KK") => {
+      if (!str(c)) return null;
       if (typeof raw(c) === "number") fail(`${c} harus berformat Teks. Excel mengubah angka terakhirnya kalau formatnya Angka.`);
       else if (!/^\d{16}$/.test(str(c).replace(/[\s']/g, ""))) fail(`${c} harus 16 angka.`);
       return str(c).replace(/[\s']/g, "");
     };
 
     const noKK = id16("No KK"), nik = id16("NIK");
-    if (seen.has(nik)) fail(`NIK sama dengan baris ${seen.get(nik)}.`);
-    seen.set(nik, line);
+    if (nik && seen.has(nik)) fail(`NIK sama dengan baris ${seen.get(nik)}.`);
+    if (nik) seen.set(nik, line);
+    const relation = RELATIONS.find((r) => norm(r) === norm(raw("Hubungan")));
+    if (!relation) fail(`Hubungan harus salah satu dari: ${RELATIONS.join(", ")}.`);
+    if (noKK) family = "";
+    else if (relation === "Kepala Keluarga") family = `#${line}`;
+    else if (!family) fail("No KK kosong, jadi baris ini harus di bawah Kepala Keluarga-nya.");
+    const kk = noKK ?? family;
     const name = str("Nama");
     if (!name || name.length > 100) fail("Nama wajib diisi, paling panjang 100 huruf.");
-    const address = str("Alamat") || addressOf.get(noKK) || "";
+    const address = str("Alamat") || addressOf.get(kk) || "";
     if (!address || address.length > 200) fail("Alamat wajib diisi, paling panjang 200 huruf.");
-    addressOf.set(noKK, addressOf.get(noKK) ?? address);
+    addressOf.set(kk, addressOf.get(kk) ?? address);
     const g = norm(raw("Jenis Kelamin"));
     const gender = ["l", "lakilaki", "pria"].includes(g) ? "L" : ["p", "perempuan", "wanita"].includes(g) ? "P" : null;
     if (!gender) fail("Jenis Kelamin diisi L atau P.");
     const birthDate = parseDate(raw("Tanggal Lahir"));
-    if (!birthDate) fail("Tanggal Lahir tidak valid. Contoh: 17/08/1990.");
-    const relation = RELATIONS.find((r) => norm(r) === norm(raw("Hubungan")));
-    if (!relation) fail(`Hubungan harus salah satu dari: ${RELATIONS.join(", ")}.`);
+    if (!birthDate && str("Tanggal Lahir")) fail("Tanggal Lahir tidak valid. Contoh: 17/08/1990.");
     const has = (c: Column) => at[c] >= 0;
     const extra: ImportRow["extra"] = {}, home: ImportRow["home"] = {};
     if (has("Pekerjaan")) extra.job = str("Pekerjaan").slice(0, 100) || null;
@@ -100,7 +107,7 @@ export function parseResidents(sheet: unknown[][]): { rows: ImportRow[]; errors:
       if (!["a", "ada", "t", "tidak", "tidakada"].includes(v)) fail(`${c} diisi Ada atau Tidak.`);
       home[key] = v.startsWith("a");
     }
-    if (gender && birthDate && relation) rows.push({ noKK, address, nik, name, gender, birthDate, relation, extra, home });
+    if (gender && relation) rows.push({ kk, address, nik, name, gender, birthDate, relation, extra, home });
   });
   if (!errors.length && !rows.length) errors.push("File tidak berisi data warga.");
   if (rows.length > MAX_ROWS) errors.push(`Paling banyak ${MAX_ROWS} baris sekali impor.`);

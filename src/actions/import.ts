@@ -3,7 +3,9 @@ import { readSheet } from "read-excel-file/node";
 import { logActivity, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { guard, UserError, type FormState } from "@/lib/form";
-import { parseResidents } from "@/lib/resident-import";
+import { parseResidents, type ImportRow } from "@/lib/resident-import";
+
+const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 export async function importResidents(_: FormState, fd: FormData) {
   return guard(async () => {
@@ -24,27 +26,52 @@ export async function importResidents(_: FormState, fd: FormData) {
     const overwrite = fd.get("overwrite") === "on";
     const result = await db.$transaction(
       async (tx) => {
-        const addresses = new Map(rows.map((r) => [r.noKK, r.address]));
-        const known = new Set((await tx.household.findMany({ where: { noKK: { in: [...addresses.keys()] } }, select: { noKK: true } })).map((h) => h.noKK));
-        const { count: newKK } = await tx.household.createMany({
-          data: [...addresses].map(([noKK, address]) => ({ noKK, address })),
-          skipDuplicates: true,
-        });
-        const households = await tx.household.findMany({ where: { noKK: { in: [...addresses.keys()] } }, select: { id: true, noKK: true } });
+        const residents = await tx.resident.findMany({ select: { id: true, nik: true, name: true, birthDate: true, householdId: true } });
+        const byNik = new Map(residents.flatMap((r) => (r.nik ? [[r.nik, r] as const] : [])));
+        const used = new Set(rows.flatMap((r) => (r.nik && byNik.has(r.nik) ? [byNik.get(r.nik)!.id] : [])));
+        // Tanpa NIK (di file atau di data lama), warga dicocokkan dari nama dan tanggal lahir supaya tidak dobel.
+        const find = (r: ImportRow) => {
+          const same = r.nik ? byNik.get(r.nik) : undefined;
+          if (same) return same;
+          const matches = residents.filter((o) => !used.has(o.id) && !(r.nik && o.nik) && plain(o.name) === plain(r.name));
+          const match = matches.find((o) => o.birthDate?.getTime() === r.birthDate?.getTime()) ?? matches.find((o) => !o.birthDate || !r.birthDate);
+          if (match) used.add(match.id);
+          return match;
+        };
+        const items = rows.map((row) => ({ row, old: find(row) }));
+
+        const families = new Map<string, typeof items>();
+        for (const item of items) families.set(item.row.kk, [...(families.get(item.row.kk) ?? []), item]);
+        const households = await tx.household.findMany({ select: { id: true, noKK: true } });
         const idOfKK = new Map(households.map((h) => [h.noKK, h.id]));
-        const existing = new Set((await tx.resident.findMany({ where: { nik: { in: rows.map((r) => r.nik) } }, select: { nik: true } })).map((r) => r.nik));
-        const toData = (r: (typeof rows)[number]) => ({
-          nik: r.nik, name: r.name, gender: r.gender, birthDate: r.birthDate, relation: r.relation,
-          ...r.extra, archivedAt: null, householdId: idOfKK.get(r.noKK)!,
+        const unnumbered = new Set(households.filter((h) => !h.noKK).map((h) => h.id));
+        const target = new Map<string, number>();
+        let newKK = 0;
+        for (const [kk, members] of families) {
+          const noKK = kk.startsWith("#") ? null : kk;
+          const address = members[0].row.address;
+          const home = Object.assign({}, ...members.map((m) => m.row.home));
+          const id = noKK
+            ? idOfKK.get(noKK) ?? members.find((m) => m.old && unnumbered.has(m.old.householdId))?.old!.householdId
+            : members.find((m) => m.old)?.old!.householdId;
+          if (!id) {
+            target.set(kk, (await tx.household.create({ data: { noKK, address, ...home } })).id);
+            newKK++;
+            continue;
+          }
+          target.set(kk, id);
+          unnumbered.delete(id);
+          // Data KK lama hanya berubah kalau diminta.
+          if (overwrite) await tx.household.update({ where: { id }, data: { ...home, ...(noKK && { noKK }) } });
+        }
+        const toData = ({ row: r }: (typeof items)[number]) => ({
+          name: r.name, gender: r.gender, relation: r.relation, ...r.extra, archivedAt: null, householdId: target.get(r.kk)!,
+          // Yang kosong di file tidak menghapus data lama.
+          ...(r.nik && { nik: r.nik }), ...(r.birthDate && { birthDate: r.birthDate }),
         });
-        const { count: added } = await tx.resident.createMany({ data: rows.filter((r) => !existing.has(r.nik)).map(toData) });
-        const old = rows.filter((r) => existing.has(r.nik));
-        if (overwrite) for (const r of old) await tx.resident.update({ where: { nik: r.nik }, data: toData(r) });
-        // Data rumah diisi kalau ada di file; data KK lama hanya berubah kalau diminta.
-        const homes = new Map<string, object>();
-        for (const r of rows) homes.set(r.noKK, { ...homes.get(r.noKK), ...r.home });
-        for (const [noKK, home] of homes)
-          if (Object.keys(home).length && (overwrite || !known.has(noKK))) await tx.household.update({ where: { noKK }, data: home });
+        const { count: added } = await tx.resident.createMany({ data: items.filter((i) => !i.old).map(toData) });
+        const old = items.filter((i) => i.old);
+        if (overwrite) for (const i of old) await tx.resident.update({ where: { id: i.old!.id }, data: toData(i) });
         return { newKK, added, old: old.length };
       },
       { timeout: 50_000, maxWait: 10_000 },
