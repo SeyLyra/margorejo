@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { BACKUP_DAYS, BACKUP_DONE } from "./backup";
 import { db } from "./db";
 import { DEFAULT_SETTINGS, EDUCATIONS, PHOTO_CATEGORY, type Settings } from "./constants";
 import { ageOf, startOfToday } from "./format";
@@ -71,6 +72,12 @@ export async function getBalance() {
   const sum = (t: string) => rows.find((r) => r.type === t)?._sum.amount ?? 0;
   const income = sum("MASUK"), expense = sum("KELUAR");
   return { opening, income, expense, pending, balance: (opening?.amount ?? 0) + income - expense };
+}
+
+/** Kapan cadangan lengkap terakhir diunduh, dan apakah sudah waktunya lagi. */
+export async function getLastBackup() {
+  const last = await db.activityLog.findFirst({ where: { action: BACKUP_DONE }, orderBy: { id: "desc" }, select: { createdAt: true } });
+  return { at: last?.createdAt ?? null, due: !last || last.createdAt < new Date(Date.now() - BACKUP_DAYS * 864e5) };
 }
 
 export const upcomingWhere = () => ({ status: "PUBLISHED" as const, OR: [{ startsAt: { gte: startOfToday() } }, { endsAt: { gte: new Date() } }] });

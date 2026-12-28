@@ -82,11 +82,25 @@ Semua warga, NIK, dan No. KK di awal adalah **contoh** (diawali `0000`). Untuk m
 
 ## Keamanan dan cadangan
 
-- Data ada di database Supabase. Foto dan dokumen baru ada di Vercel Blob (tertutup, hanya dibuka lewat website). Cadangkan keduanya secara rutin.
+- Data ada di database Supabase. Foto dan dokumen baru ada di Vercel Blob (tertutup, hanya dibuka lewat website).
 - Paket gratis Vercel memberi 1 GB untuk Blob. Kalau batasnya terlewati, file tidak bisa dibuka sampai 30 hari.
 - Tanpa `BLOB_READ_WRITE_TOKEN`, misalnya di komputer sendiri, file disimpan di database dengan batas 4 MB.
 - File `.env` berisi password. Jangan dibagikan atau diunggah ke GitHub.
 - Supabase bisa membuka tabel lewat "Data API". Semua tabel di sini sudah dikunci (RLS). Kalau menambah tabel baru, aktifkan juga RLS-nya. Karena website ini tidak memakai Data API, fitur itu boleh dimatikan di Supabase.
+
+## Cadangan dan pindah server
+
+Di Pengaturan > Cadangan Data, klik "Unduh Cadangan" sebulan sekali. ZIP-nya berisi semua data, foto, dan dokumen, tanpa password. Simpan di dua tempat yang aman, karena isinya NIK dan data pribadi warga.
+
+Untuk memulihkan atau pindah ke server lain:
+
+1. Buat database PostgreSQL baru yang kosong, lalu isi `DATABASE_URL` di `.env`.
+2. `npm install`, lalu `npx prisma migrate deploy` (jangan `npm run setup`, karena itu mengisi data contoh).
+3. `npm run restore -- cadangan-rt-2026-12-28.zip`. Perintah ini menolak database yang sudah berisi data.
+4. Jalankan perintah `reset-password` yang muncul di akhir untuk mendapat password baru.
+5. Jalankan website di server baru: `npm run build`, lalu `npm start`.
+
+Kalau `BLOB_READ_WRITE_TOKEN` diisi, file masuk ke Vercel Blob. Tanpa itu, file masuk ke database, jadi website bisa berjalan di luar Vercel.
 
 ## Isi folder
 

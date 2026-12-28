@@ -4,7 +4,7 @@ import { GroupTable } from "@/components/admin-ui";
 import { PopulationChart } from "@/components/population-chart";
 import { Badge, Empty, SeeAll, Stat } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getBalance, getPopulation, GROUPS, upcomingWhere } from "@/lib/data";
+import { getBalance, getLastBackup, getPopulation, GROUPS, upcomingWhere } from "@/lib/data";
 import { db } from "@/lib/db";
 import { fmtDate, fmtDay, fmtShort, fmtTime, rupiah } from "@/lib/format";
 
@@ -19,13 +19,14 @@ const QUICK = [
 
 export default async function Dashboard() {
   await requireUser();
-  const [pop, cash, waiting, posts, next, txs] = await Promise.all([
+  const [pop, cash, waiting, posts, next, txs, backup] = await Promise.all([
     getPopulation(),
     getBalance(),
     db.serviceRequest.count({ where: { status: "BARU" } }),
     db.post.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ date: "desc" }, { id: "desc" }], take: 3 }),
     db.event.findFirst({ where: upcomingWhere(), orderBy: { startsAt: "asc" } }),
     db.transaction.findMany({ where: { status: "APPROVED" }, orderBy: [{ date: "desc" }, { id: "desc" }], take: 5 }),
+    getLastBackup(),
   ]);
   const sum = (t: string) => txs.filter((x) => x.type === t).reduce((n, x) => n + x.amount, 0);
   const now = new Date();
@@ -41,6 +42,12 @@ export default async function Dashboard() {
           <p>Tanggal Hari Ini<strong className="block">{fmtDate(now)}</strong>{fmtDay(now)}, {fmtTime(now)}</p>
         </div>
       </div>
+      {backup.due && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#ffecc9] px-4 py-2.5 text-sm">
+          <p>{backup.at ? `Cadangan data terakhir: ${fmtDate(backup.at)}. Sudah waktunya mengunduh lagi.` : "Data belum pernah dicadangkan."}</p>
+          <Link className="btn-light" href="/admin/pengaturan">Buka Cadangan Data</Link>
+        </div>
+      )}
       <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat stacked tone="blue" icon={<UsersThreeIcon size={48} weight="fill" />} value={String(pop.households)} label="Jumlah KK" />
         <Stat stacked tone="green" icon={<UsersThreeIcon size={48} weight="fill" />} value={String(pop.total)} label="Jumlah Warga" />

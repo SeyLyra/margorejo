@@ -13,7 +13,8 @@
     "studio": "prisma studio",
     "typecheck": "next typegen && tsc --noEmit",
     "hapus-contoh": "tsx prisma/clear-sample.ts",
-    "reset-password": "tsx prisma/reset-password.ts"
+    "reset-password": "tsx prisma/reset-password.ts",
+    "restore": "tsx prisma/restore.ts"
   },
   "dependencies": {
     "@fontsource-variable/roboto": "^6.0.0",
@@ -23,6 +24,7 @@
     "@prisma/client": "^7.10.1",
     "@vercel/blob": "^3.0.1",
     "dotenv": "^18.0.10",
+    "fflate": "^0.8.4",
     "next": "16.5.3",
     "nodemailer": "^11.4.0",
     "pdf-lib": "^1.17.1",

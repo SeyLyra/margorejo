@@ -4,13 +4,13 @@ import { ActionButton, ActionForm } from "@/components/form";
 import { Field, one } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { MAX_ADMINS } from "@/lib/constants";
-import { getSettings } from "@/lib/data";
+import { getLastBackup, getSettings } from "@/lib/data";
 import { db } from "@/lib/db";
-import { maskId } from "@/lib/format";
+import { fmtDate, maskId } from "@/lib/format";
 
 export default async function Page({ searchParams }: { searchParams: Query }) {
   const user = await requireUser();
-  const s = await getSettings();
+  const [s, backup] = await Promise.all([getSettings(), getLastBackup()]);
   const users = await db.user.findMany({ where: { role: "ADMIN_IT" }, orderBy: { id: "asc" }, select: { id: true, name: true, username: true, active: true } });
   const isNik = (v: string) => /^\d{16}$/.test(v);
   const activeCount = users.filter((u) => u.active).length;
@@ -43,6 +43,11 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
           <Field label="NIK" hint="16 angka, dipakai untuk login"><input name="nik" className="input" required inputMode="numeric" maxLength={16} autoComplete="off" /></Field>
           <Field label="Password" hint="Minimal 8 karakter"><input type="password" name="password" className="input" required minLength={8} autoComplete="new-password" /></Field>
         </ActionForm>
+      </Panel>
+      <Panel title="Cadangan Data">
+        <p className="mb-3 text-sm">Satu file ZIP berisi semua data, foto, dan dokumen. {backup.at ? `Terakhir diunduh: ${fmtDate(backup.at)}.` : "Belum pernah diunduh."}</p>
+        <a className="btn" href="/admin/cadangan" download>Unduh Cadangan</a>
+        <p className="mt-3 text-sm text-soft">Unduh sebulan sekali dan simpan di dua tempat yang aman. Rahasia: isinya NIK dan data pribadi warga.</p>
       </Panel>
       <Panel title="Tampilan Portal">
         <ActionForm action={saveSettings} submit="Simpan Pengaturan" className={FORM_GRID}>
